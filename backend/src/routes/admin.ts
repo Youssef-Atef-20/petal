@@ -293,6 +293,29 @@ adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Respons
   if (parsed.data.type === 'deposit') {
     order.depositPaid += parsed.data.amount;
     order.remainder = Math.max(0, order.total - order.depositPaid);
+
+    // Advance order cleanly through valid statuses when full deposit is recorded
+    if (order.depositPaid >= order.depositDue) {
+      const now = new Date();
+      if (order.status === 'pending_confirmation') {
+        order.status = 'awaiting_deposit';
+        order.statusHistory.push({
+          status: 'awaiting_deposit',
+          at: now,
+          by: req.admin!.username,
+          note: 'تأكيد تلقائي عند تسجيل العربون.',
+        });
+      }
+      if (order.status === 'awaiting_deposit') {
+        order.status = 'deposit_confirmed';
+        order.statusHistory.push({
+          status: 'deposit_confirmed',
+          at: now,
+          by: req.admin!.username,
+          note: 'تم تأكيد استلام العربون.',
+        });
+      }
+    }
   } else if (parsed.data.type === 'remainder') {
     order.remainder = Math.max(0, order.remainder - parsed.data.amount);
   } else if (parsed.data.type === 'refund') {
@@ -303,7 +326,13 @@ adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Respons
   await order.save();
   await logAudit(req.admin!.username, `payment:${parsed.data.type}`, 'Order', String(order._id));
 
-  res.status(201).json({ payment: record, order });
+  res.status(201).json({
+    payment: record,
+    order: {
+      ...order.toObject(),
+      statusLabel: ORDER_STATUS_LABELS[order.status],
+    },
+  });
 });
 
 // --- Categories & Products ---

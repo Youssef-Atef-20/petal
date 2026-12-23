@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Play, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Play, Truck, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiFetch, type AdminOrder } from '../../api/client';
@@ -12,19 +12,6 @@ export function AdminOrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const loadOrder = async () => {
-    if (!orderId) return;
-    try {
-      const res = await apiFetch<{ order: AdminOrder }>(`/api/admin/orders/${orderId}`);
-      setError(null);
-      setOrder(res.order);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحميل تفاصيل الطلب.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     if (!orderId) return;
@@ -47,7 +34,7 @@ export function AdminOrderDetailPage() {
     };
   }, [orderId]);
 
-  const handleTransition = async (status: string) => {
+  const handleTransition = async (status: string, successText: string) => {
     if (!order) return;
     setBusy(true);
     setError(null);
@@ -61,7 +48,7 @@ export function AdminOrderDetailPage() {
         },
       );
       setOrder(res.order);
-      setActionMsg('تم تحديث حالة الطلب بنجاح.');
+      setActionMsg(successText);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذّر تحديث حالة الطلب.');
     } finally {
@@ -77,17 +64,20 @@ export function AdminOrderDetailPage() {
     setError(null);
     setActionMsg(null);
     try {
-      await apiFetch(`/api/admin/orders/${order._id}/payments`, {
-        method: 'POST',
-        body: JSON.stringify({
-          amount: due,
-          type: 'deposit',
-          method: 'instapay',
-          referenceNote: 'تأكيد يدوي من لوحة الإدارة',
-        }),
-      });
-      await loadOrder();
-      setActionMsg('تم تسجيل استلام العربون.');
+      const res = await apiFetch<{ order: AdminOrder }>(
+        `/api/admin/orders/${order._id}/payments`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            amount: due,
+            type: 'deposit',
+            method: 'instapay',
+            referenceNote: 'تأكيد يدوي من لوحة الإدارة',
+          }),
+        },
+      );
+      setOrder(res.order);
+      setActionMsg('تم تسجيل استلام العربون وتحديث حالة الطلب.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذّر تسجيل العربون.');
     } finally {
@@ -112,6 +102,15 @@ export function AdminOrderDetailPage() {
     );
   }
 
+  const depositRemaining = Math.max(0, order.depositDue - order.depositPaid);
+  const canCancel = [
+    'pending_confirmation',
+    'awaiting_deposit',
+    'deposit_confirmed',
+    'in_production',
+    'ready',
+  ].includes(order.status);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,7 +129,18 @@ export function AdminOrderDetailPage() {
             </h1>
           </div>
         </div>
-        <StatusPill label={order.statusLabel} tone="info" />
+        <StatusPill
+          label={order.statusLabel}
+          tone={
+            order.status === 'cancelled'
+              ? 'danger'
+              : order.status === 'delivered' || order.status === 'ready'
+                ? 'success'
+                : order.status === 'awaiting_deposit'
+                  ? 'warning'
+                  : 'info'
+          }
+        />
       </div>
 
       {actionMsg && (
@@ -200,35 +210,161 @@ export function AdminOrderDetailPage() {
             </div>
           </section>
 
-          <section className="space-y-2.5 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-bold text-ink">إجراءات الطلب</h2>
-            <button
-              type="button"
-              disabled={busy || order.depositPaid >= order.depositDue}
-              onClick={handleRecordDeposit}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white disabled:opacity-50"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>تسجيل استلام العربون</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleTransition('in_production')}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-bold text-ink hover:border-maroon disabled:opacity-50"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              <span>بدء التنفيذ</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleTransition('cancelled')}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-danger/40 bg-danger-bg px-4 text-sm font-bold text-danger disabled:opacity-50"
-            >
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-              <span>إلغاء الطلب</span>
-            </button>
+          <section className="space-y-3 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-bold text-ink">الخطوة التالية</h2>
+
+            {order.status === 'pending_confirmation' && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void handleTransition('awaiting_deposit', 'تم تأكيد الطلب وبانتظار العربون.')
+                  }
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>تأكيد الطلب (بانتظار العربون)</span>
+                </button>
+                {depositRemaining > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRecordDeposit()}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-maroon bg-surface-blush px-4 text-sm font-bold text-maroon hover:bg-blush/50 disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>تسجيل استلام العربون مباشرة</span>
+                  </button>
+                )}
+                <p className="text-xs text-muted">
+                  لبدء التنفيذ: أكّدي الطلب وسجّلي استلام العربون أولًا.
+                </p>
+              </>
+            )}
+
+            {order.status === 'awaiting_deposit' && (
+              <>
+                {depositRemaining > 0 ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRecordDeposit()}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>تسجيل استلام العربون</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleTransition('deposit_confirmed', 'تم تأكيد العربون.')
+                    }
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>تأكيد العربون</span>
+                  </button>
+                )}
+                <p className="text-xs text-muted">سجّلي استلام العربون أولًا قبل بدء التنفيذ.</p>
+              </>
+            )}
+
+            {order.status === 'deposit_confirmed' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleTransition('in_production', 'بدأ تنفيذ الطلب.')}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                <span>بدء التنفيذ</span>
+              </button>
+            )}
+
+            {order.status === 'in_production' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleTransition('ready', 'تم تحديد الطلب كجاهز للتوصيل.')}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>تحديد كجاهز للتوصيل</span>
+              </button>
+            )}
+
+            {order.status === 'ready' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void handleTransition('out_for_delivery', 'تم تحويل الطلب إلى خرج للتوصيل.')
+                }
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+              >
+                <Truck className="h-4 w-4" aria-hidden="true" />
+                <span>خرج للتوصيل</span>
+              </button>
+            )}
+
+            {order.status === 'out_for_delivery' && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleTransition('delivered', 'تم تسجيل تسليم الطلب.')}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-success px-4 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>تم التسليم</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void handleTransition('ready', 'تم إرجاع الطلب إلى جاهز للتوصيل.')
+                  }
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-bold text-ink disabled:opacity-50"
+                >
+                  <span>تعذّر التسليم (إرجاع لجاهز)</span>
+                </button>
+              </>
+            )}
+
+            {order.status === 'delivered' && (
+              <p className="rounded-[12px] bg-success-bg p-3 text-sm font-semibold text-success">
+                تم تسليم هذا الطلب للعميلة بنجاح.
+              </p>
+            )}
+
+            {order.status === 'cancelled' && (
+              <div className="space-y-1 rounded-[12px] bg-danger-bg p-3 text-sm text-danger">
+                <p className="font-bold">تم إلغاء هذا الطلب.</p>
+                {order.cancellationRefundNote && <p>{order.cancellationRefundNote}</p>}
+              </div>
+            )}
+
+            {canCancel && (
+              <div className="border-t border-border pt-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleTransition('cancelled', 'تم إلغاء الطلب.')}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-danger/40 bg-danger-bg px-4 text-sm font-bold text-danger hover:bg-danger/15 disabled:opacity-50"
+                >
+                  <XCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>إلغاء الطلب</span>
+                </button>
+                <p className="mt-1.5 text-xs text-muted">
+                  {order.productionStartedAt
+                    ? 'تنبيه: بدأ التنفيذ بالفعل، لذا العربون غير قابل للاسترداد.'
+                    : 'الإلغاء قبل بدء التنفيذ يتيح استرداد العربون كاملًا.'}
+                </p>
+              </div>
+            )}
           </section>
         </div>
       </div>

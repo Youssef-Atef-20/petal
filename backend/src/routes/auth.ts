@@ -13,7 +13,7 @@ import {
   signupLimiter,
   verifySessionToken,
 } from '../middleware/auth.js';
-import { AdminUser, AuditLog } from '../models/admin.js';
+import { AdminUser, AuditLog, AuthIdentity } from '../models/admin.js';
 import { Customer } from '../models/customer.js';
 import { loginSchema, signupSchema } from '../validation/schemas.js';
 
@@ -30,13 +30,26 @@ authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) =>
     return;
   }
 
+  const rawMobileLower = parsed.data.mobile.trim().toLowerCase();
   const normalizedMobile = normalizeEgyptianPhone(parsed.data.mobile);
-  const existing = await Customer.exists({ mobile: normalizedMobile });
-  if (existing) {
-    // Generic message so registration status of a mobile number is not explicitly leaked
+
+  // Reject any identifier belonging to an Admin account or an existing Customer
+  const [adminConflict, customerConflict, identityConflict] = await Promise.all([
+    AdminUser.exists({
+      $or: [
+        { username: normalizedMobile },
+        { username: rawMobileLower },
+        { mobile: normalizedMobile },
+      ],
+    }),
+    Customer.exists({ mobile: normalizedMobile }),
+    AuthIdentity.exists({ identifier: normalizedMobile }),
+  ]);
+
+  if (adminConflict || customerConflict || identityConflict) {
     res.status(409).json({
       error: 'SIGNUP_CONFLICT',
-      message: 'تعذّر إنشاء الحساب بهذه البيانات، تحققي من رقم الموبايل أو سجلي الدخول.',
+      message: 'لا يمكن إنشاء حساب بهذه البيانات.',
     });
     return;
   }
@@ -54,6 +67,22 @@ authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) =>
     passwordHash,
     active: true,
   });
+
+  try {
+    await AuthIdentity.create({
+      identifier: normalizedMobile,
+      kind: 'customer',
+      refId: customer._id,
+    });
+  } catch {
+    // Roll back customer if concurrent signup raced on the unique AuthIdentity index
+    await Customer.deleteOne({ _id: customer._id });
+    res.status(409).json({
+      error: 'SIGNUP_CONFLICT',
+      message: 'لا يمكن إنشاء حساب بهذه البيانات.',
+    });
+    return;
+  }
 
   await AuditLog.create({
     actor: `customer:${String(customer._id)}`,
@@ -98,16 +127,32 @@ authRouter.post('/login', loginLimiter, async (req: Request, res: Response) => {
     return;
   }
 
-  const { identifier, password } = parsed.data;
+  const rawIdentifier = parsed.data.identifier.trim();
+  const identifierLower = rawIdentifier.toLowerCase();
+  const maybeMobile = isValidEgyptianMobile(rawIdentifier)
+    ? normalizeEgyptianPhone(rawIdentifier)
+    : null;
 
-  // 1. Check AdminUser first
+  // 1. Check AdminUser first (matches username or optional admin mobile)
   const admin = await AdminUser.findOne({
-    username: identifier.trim().toLowerCase(),
     active: true,
+    $or: [
+      { username: identifierLower },
+      ...(maybeMobile ? [{ username: maybeMobile }, { mobile: maybeMobile }] : []),
+    ],
   }).lean();
 
   if (admin) {
-    const valid = await argon2.verify(admin.passwordHash, password);
+    if (maybeMobile) {
+      const legacyDup = await Customer.exists({ mobile: maybeMobile });
+      if (legacyDup) {
+        console.warn(
+          '[auth] Legacy duplicate customer account detected matching Admin identifier; Admin takes precedence.',
+        );
+      }
+    }
+
+    const valid = await argon2.verify(admin.passwordHash, passwordOrEmpty(parsed.data.password));
     if (!valid) {
       res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'بيانات الدخول غير صحيحة.' });
       return;
@@ -143,11 +188,25 @@ authRouter.post('/login', loginLimiter, async (req: Request, res: Response) => {
   }
 
   // 2. Check Customer by normalized Egyptian mobile
-  if (isValidEgyptianMobile(identifier)) {
-    const mobile = normalizeEgyptianPhone(identifier);
-    const customer = await Customer.findOne({ mobile, active: true }).lean();
+  if (maybeMobile) {
+    const customer = await Customer.findOne({ mobile: maybeMobile, active: true }).lean();
     if (customer) {
-      const valid = await argon2.verify(customer.passwordHash, password);
+      // Defense in depth: block customer login if any AdminUser shares this identifier
+      const adminCollision = await AdminUser.exists({
+        $or: [{ username: maybeMobile }, { mobile: maybeMobile }],
+      });
+      if (adminCollision) {
+        console.warn(
+          '[auth] Blocked duplicate customer login colliding with Admin identifier.',
+        );
+        res.status(401).json({
+          error: 'INVALID_CREDENTIALS',
+          message: 'بيانات الدخول غير صحيحة.',
+        });
+        return;
+      }
+
+      const valid = await argon2.verify(customer.passwordHash, parsed.data.password);
       if (valid) {
         const token = signSessionToken({
           sub: String(customer._id),
@@ -180,6 +239,10 @@ authRouter.post('/login', loginLimiter, async (req: Request, res: Response) => {
     message: 'بيانات الدخول غير صحيحة.',
   });
 });
+
+function passwordOrEmpty(value: string): string {
+  return value;
+}
 
 authRouter.post('/logout', requireCsrf, (_req: Request, res: Response) => {
   clearAuthCookies(res);

@@ -10,7 +10,8 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "tsx --test tests/*.test.ts",
     "seed:admin": "tsx --env-file-if-exists=.env src/scripts/seedAdmin.ts",
-    "seed:catalog": "tsx --env-file-if-exists=.env src/scripts/seedCatalog.ts"
+    "seed:catalog": "tsx --env-file-if-exists=.env src/scripts/seedCatalog.ts",
+    "cleanup:duplicates": "tsx --env-file-if-exists=.env src/scripts/cleanupDuplicateCustomers.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",

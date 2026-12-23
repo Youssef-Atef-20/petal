@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
+import argon2 from 'argon2';
 import mongoose from 'mongoose';
 import { app } from '../src/index.js';
+import { AdminUser, AuthIdentity } from '../src/models/admin.js';
 import { Customer } from '../src/models/customer.js';
 import { DeliveryZone, Product } from '../src/models/catalog.js';
-import { Order } from '../src/models/orders.js';
+import { Order, PaymentRecord } from '../src/models/orders.js';
 import { changePasswordSchema, signupSchema, updateProfileSchema } from '../src/validation/schemas.js';
 
 describe('Customer auth Zod schemas', () => {
@@ -50,6 +52,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
   let baseUrl = '';
   const createdMobiles: string[] = [];
   const createdOrderCodes: string[] = [];
+  const createdAdminUsernames: string[] = [];
 
   before(async () => {
     if (!hasDb) return;
@@ -67,10 +70,20 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
   after(async () => {
     if (!hasDb) return;
     if (createdOrderCodes.length > 0) {
+      const orders = await Order.find({ orderCode: { $in: createdOrderCodes } }).select('_id').lean();
+      const ids = orders.map((o) => o._id);
+      if (ids.length > 0) {
+        await PaymentRecord.deleteMany({ order: { $in: ids } });
+      }
       await Order.deleteMany({ orderCode: { $in: createdOrderCodes } });
     }
     if (createdMobiles.length > 0) {
       await Customer.deleteMany({ mobile: { $in: createdMobiles } });
+      await AuthIdentity.deleteMany({ identifier: { $in: createdMobiles } });
+    }
+    if (createdAdminUsernames.length > 0) {
+      await AdminUser.deleteMany({ username: { $in: createdAdminUsernames } });
+      await AuthIdentity.deleteMany({ identifier: { $in: createdAdminUsernames } });
     }
     await mongoose.disconnect();
     server.closeAllConnections?.();
@@ -203,7 +216,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
     const guestJson = (await guestOrder.json()) as { order: { orderCode: string } };
     createdOrderCodes.push(guestJson.order.orderCode);
 
-    // 7. Admin login through unified /api/auth/login returns role: 'admin'
+    // 7. Admin login through unified /api/auth/login returns role: 'admin' & enforces valid order transitions
     if (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) {
       const adminLogin = await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',
@@ -214,8 +227,86 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
         }),
       });
       assert.equal(adminLogin.status, 200);
-      const adminJson = (await adminLogin.json()) as { role: string };
+      const adminJson = (await adminLogin.json()) as { role: string; csrfToken: string };
       assert.equal(adminJson.role, 'admin');
+      const adminCookies = (adminLogin.headers.getSetCookie?.() ?? [])
+        .map((c) => c.split(';')[0])
+        .join('; ');
+
+      const savedOrder = await Order.findOne({ orderCode: orderAJson.order.orderCode }).lean();
+      assert.ok(savedOrder);
+
+      // Invalid transition: pending_confirmation -> in_production must be rejected (409)
+      const invalidJump = await fetch(`${baseUrl}/api/admin/orders/${savedOrder._id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+        },
+        body: JSON.stringify({ status: 'in_production' }),
+      });
+      assert.equal(invalidJump.status, 409);
+
+      // Recording deposit advances cleanly pending_confirmation -> awaiting_deposit -> deposit_confirmed
+      const payRes = await fetch(`${baseUrl}/api/admin/orders/${savedOrder._id}/payments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+        },
+        body: JSON.stringify({
+          amount: savedOrder.depositDue,
+          type: 'deposit',
+          method: 'instapay',
+        }),
+      });
+      assert.equal(payRes.status, 201);
+      const payJson = (await payRes.json()) as { order: { status: string } };
+      assert.equal(payJson.order.status, 'deposit_confirmed');
+
+      // Now moving to in_production succeeds
+      const prodRes = await fetch(`${baseUrl}/api/admin/orders/${savedOrder._id}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+        },
+        body: JSON.stringify({ status: 'in_production' }),
+      });
+      assert.equal(prodRes.status, 200);
     }
+
+    // 8. Signup with Admin identifier (username or mobile) is rejected with generic 409
+    const adminMobile = `015${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+    createdAdminUsernames.push(adminMobile);
+    const adminHash = await argon2.hash('AdminTempPass123!');
+    const tempAdmin = await AdminUser.create({
+      username: adminMobile,
+      mobile: adminMobile,
+      name: 'مشغلة اختبار',
+      passwordHash: adminHash,
+      role: 'operator',
+      active: true,
+    });
+    await AuthIdentity.create({
+      identifier: adminMobile,
+      kind: 'admin',
+      refId: tempAdmin._id,
+    });
+
+    const signupAsAdmin = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'محاولة تكرار',
+        mobile: adminMobile,
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+      }),
+    });
+    assert.equal(signupAsAdmin.status, 409);
   });
 });
