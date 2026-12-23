@@ -1,21 +1,18 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ApiError, apiFetch, type ApiProduct } from '../api/client';
+import { ApiError, apiFetch, type ApiCategory, type ApiProduct } from '../api/client';
 import { FilterChips, type FilterChipOption } from '../components/FilterChips';
 import { ProductCard } from '../components/ProductCard';
 import { STORE_CONFIG } from '../data/seed';
 
-type CategoryFilter = 'all' | 'accessory' | 'mug';
-
 export function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCategory = (searchParams.get('category') as CategoryFilter) || 'all';
+  const initialCategory = searchParams.get('category') || 'all';
   const initialQuery = searchParams.get('q') ?? '';
 
-  const [category, setCategory] = useState<CategoryFilter>(
-    ['all', 'accessory', 'mug'].includes(initialCategory) ? initialCategory : 'all',
-  );
+  const [category, setCategory] = useState<string>(initialCategory);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [query, setQuery] = useState(initialQuery);
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,8 +20,23 @@ export function ShopPage() {
 
   useEffect(() => {
     let active = true;
+    apiFetch<{ categories: ApiCategory[] }>('/api/categories')
+      .then((res) => {
+        if (!active) return;
+        setCategories(res.categories);
+      })
+      .catch(() => {
+        // Keep fallback "الكل" chip if categories request fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     const params = new URLSearchParams();
-    if (category !== 'all') params.set('line', category);
+    if (category !== 'all') params.set('category', category);
     if (query.trim()) params.set('q', query.trim());
     const qs = params.toString() ? `?${params.toString()}` : '';
 
@@ -47,13 +59,12 @@ export function ShopPage() {
     };
   }, [category, query]);
 
-  const filterOptions: FilterChipOption<CategoryFilter>[] = [
+  const filterOptions: FilterChipOption<string>[] = [
     { value: 'all', label: 'الكل' },
-    { value: 'accessory', label: 'اكسسوارات يدوية' },
-    { value: 'mug', label: 'مجات استراس' },
+    ...categories.map((cat) => ({ value: cat.slug, label: cat.name })),
   ];
 
-  const handleCategoryChange = (next: CategoryFilter) => {
+  const handleCategoryChange = (next: string) => {
     setLoading(true);
     setCategory(next);
     const params = new URLSearchParams(searchParams);

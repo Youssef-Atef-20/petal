@@ -133,6 +133,11 @@ export function ProductDetailPage() {
         ? 'مجات استراس'
         : 'اكسسوارات يدوية';
 
+  const categorySlug =
+    typeof product.category === 'object' && product.category
+      ? product.category.slug
+      : product.line;
+
   const productionWindow = formatLeadTime(product.leadTimeDaysMin, product.leadTimeDaysMax);
   const images =
     product.images.length > 0
@@ -167,7 +172,7 @@ export function ProductDetailPage() {
           الرئيسية
         </Link>{' '}
         /{' '}
-        <Link to={`/shop?category=${product.line}`} className="hover:text-maroon">
+        <Link to={`/shop?category=${encodeURIComponent(categorySlug)}`} className="hover:text-maroon">
           {categoryName}
         </Link>{' '}
         / <span className="font-semibold text-ink">{product.name}</span>

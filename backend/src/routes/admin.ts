@@ -28,6 +28,7 @@ import {
   validateUploadMeta,
 } from '../services/cloudinary.js';
 import {
+  categorySchema,
   loginSchema,
   objectIdSchema,
   productSchema,
@@ -338,9 +339,173 @@ adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Respons
 
 // --- Categories & Products ---
 
+function makeSlugCandidate(name: string): string {
+  const ascii = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  if (ascii.length >= 2) return ascii;
+  return `cat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 adminRouter.get('/categories', async (_req: AuthedRequest, res: Response) => {
-  const categories = await Category.find().sort({ sortOrder: 1 }).lean();
-  res.json({ categories });
+  const [categories, counts] = await Promise.all([
+    Category.find().sort({ sortOrder: 1, name: 1 }).lean(),
+    Product.aggregate<{ _id: unknown; count: number }>([
+      { $match: { deletedAt: null } },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
+  const enriched = categories.map((cat) => ({
+    ...cat,
+    productCount: countMap.get(String(cat._id)) ?? 0,
+  }));
+
+  res.json({ categories: enriched });
+});
+
+adminRouter.post('/categories', async (req: AuthedRequest, res: Response) => {
+  const parsed = categorySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+    return;
+  }
+
+  const nameDuplicate = await Category.exists({
+    name: { $regex: `^${escapeRegex(parsed.data.name)}$`, $options: 'i' },
+  });
+  if (nameDuplicate) {
+    res.status(409).json({
+      error: 'CATEGORY_DUPLICATE',
+      message: 'يوجد فئة أخرى بنفس الاسم.',
+    });
+    return;
+  }
+
+  let slug = parsed.data.slug?.trim() || '';
+  if (slug) {
+    const slugDuplicate = await Category.exists({ slug });
+    if (slugDuplicate) {
+      res.status(409).json({
+        error: 'SLUG_TAKEN',
+        message: 'يوجد فئة أخرى بنفس الرابط المختصر.',
+      });
+      return;
+    }
+  } else {
+    slug = makeSlugCandidate(parsed.data.name);
+    while (await Category.exists({ slug })) {
+      slug = `${makeSlugCandidate(parsed.data.name).slice(0, 40)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+  }
+
+  const category = await Category.create({
+    name: parsed.data.name,
+    slug,
+    line: parsed.data.line,
+    description: parsed.data.description,
+    active: parsed.data.active,
+    sortOrder: parsed.data.sortOrder,
+  });
+
+  await logAudit(req.admin!.username, 'create', 'Category', String(category._id));
+  res.status(201).json({ category: { ...category.toObject(), productCount: 0 } });
+});
+
+adminRouter.patch('/categories/:id', async (req: AuthedRequest, res: Response) => {
+  const idCheck = objectIdSchema.safeParse(req.params.id);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الفئة غير صالح.' });
+    return;
+  }
+
+  const parsed = categorySchema.partial().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+    return;
+  }
+
+  if (parsed.data.name) {
+    const nameDuplicate = await Category.exists({
+      _id: { $ne: idCheck.data },
+      name: { $regex: `^${escapeRegex(parsed.data.name)}$`, $options: 'i' },
+    });
+    if (nameDuplicate) {
+      res.status(409).json({
+        error: 'CATEGORY_DUPLICATE',
+        message: 'يوجد فئة أخرى بنفس الاسم.',
+      });
+      return;
+    }
+  }
+
+  const updates: Record<string, unknown> = { ...parsed.data };
+  if (parsed.data.slug === '') {
+    delete updates.slug;
+  } else if (parsed.data.slug) {
+    const slugDuplicate = await Category.exists({
+      _id: { $ne: idCheck.data },
+      slug: parsed.data.slug,
+    });
+    if (slugDuplicate) {
+      res.status(409).json({
+        error: 'SLUG_TAKEN',
+        message: 'يوجد فئة أخرى بنفس الرابط المختصر.',
+      });
+      return;
+    }
+  }
+
+  const category = await Category.findByIdAndUpdate(
+    idCheck.data,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!category) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'الفئة غير موجودة.' });
+    return;
+  }
+
+  const productCount = await Product.countDocuments({ category: category._id, deletedAt: null });
+  await logAudit(req.admin!.username, 'update', 'Category', String(category._id));
+  res.json({ category: { ...category.toObject(), productCount } });
+});
+
+adminRouter.delete('/categories/:id', async (req: AuthedRequest, res: Response) => {
+  const idCheck = objectIdSchema.safeParse(req.params.id);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الفئة غير صالح.' });
+    return;
+  }
+
+  const category = await Category.findById(idCheck.data);
+  if (!category) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'الفئة غير موجودة.' });
+    return;
+  }
+
+  const hasProducts = await Product.exists({ category: category._id, deletedAt: null });
+  if (hasProducts) {
+    res.status(409).json({
+      error: 'CATEGORY_HAS_PRODUCTS',
+      message:
+        'لا يمكن حذف هذه الفئة لوجود منتجات مرتبطة بها. يرجى نقل المنتجات أو حذفها أولا، أو تعطيل الفئة مؤقتا.',
+    });
+    return;
+  }
+
+  const categoryName = category.name;
+  const categoryId = String(category._id);
+  await Category.deleteOne({ _id: category._id });
+  await logAudit(req.admin!.username, `delete:${categoryName}`.slice(0, 80), 'Category', categoryId);
+
+  res.json({
+    ok: true,
+    message: `تم حذف الفئة «${categoryName}» بنجاح.`,
+  });
 });
 
 adminRouter.get('/products', async (_req: AuthedRequest, res: Response) => {

@@ -48,6 +48,9 @@ const AdminCustomRequestsPage = lazy(() =>
 const AdminProductsPage = lazy(() =>
   import('./pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })),
 );
+const AdminCategoriesPage = lazy(() =>
+  import('./pages/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })),
+);
 const AdminZonesPage = lazy(() =>
   import('./pages/admin/AdminZonesPage').then((m) => ({ default: m.AdminZonesPage })),
 );
@@ -113,6 +116,7 @@ export default function App() {
             <Route path="orders/:orderId" element={<AdminOrderDetailPage />} />
             <Route path="custom-requests" element={<AdminCustomRequestsPage />} />
             <Route path="products" element={<AdminProductsPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
             <Route path="delivery-zones" element={<AdminZonesPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>

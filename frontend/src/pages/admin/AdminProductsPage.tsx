@@ -52,6 +52,7 @@ export function AdminProductsPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ApiProduct | null>(null);
@@ -458,6 +459,36 @@ export function AdminProductsPage() {
 
       {loading && <p className="text-sm text-muted">جار التحميل...</p>}
 
+      {!loading && categories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCategoryFilter('all')}
+            className={`min-h-11 rounded-[16px] border px-4 text-sm font-semibold transition-colors ${
+              categoryFilter === 'all'
+                ? 'border-maroon bg-maroon text-white'
+                : 'border-border-strong bg-surface text-ink hover:border-maroon'
+            }`}
+          >
+            كل الفئات
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat._id}
+              type="button"
+              onClick={() => setCategoryFilter(cat._id)}
+              className={`min-h-11 rounded-[16px] border px-4 text-sm font-semibold transition-colors ${
+                categoryFilter === cat._id
+                  ? 'border-maroon bg-maroon text-white'
+                  : 'border-border-strong bg-surface text-ink hover:border-maroon'
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!loading && products.length === 0 && (
         <p className="rounded-[18px] border border-border bg-surface p-6 text-sm text-muted">
           لا توجد منتجات مضافة بعد.
@@ -465,7 +496,16 @@ export function AdminProductsPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {products.map((product) => (
+        {products
+          .filter((product) => {
+            if (categoryFilter === 'all') return true;
+            const catId =
+              typeof product.category === 'object' && product.category
+                ? product.category._id
+                : String(product.category ?? '');
+            return catId === categoryFilter;
+          })
+          .map((product) => (
           <article
             key={product._id}
             className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-3.5 shadow-[var(--shadow-card)]"

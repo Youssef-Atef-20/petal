@@ -40,7 +40,12 @@ async function getOrCreateSettings() {
 }
 
 publicRouter.get('/categories', async (_req: Request, res: Response) => {
-  const categories = await Category.find({ active: true })
+  // Return only active categories that currently have at least one active product
+  const activeCategoryIds = await Product.distinct('category', { active: true, deletedAt: null });
+  const categories = await Category.find({
+    active: true,
+    _id: { $in: activeCategoryIds },
+  })
     .sort({ sortOrder: 1, name: 1 })
     .select('name slug line description sortOrder')
     .lean();
@@ -49,13 +54,35 @@ publicRouter.get('/categories', async (_req: Request, res: Response) => {
 
 publicRouter.get('/products', async (req: Request, res: Response) => {
   const line = typeof req.query.line === 'string' ? req.query.line : undefined;
+  const categoryParam = typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
   const sortParam = typeof req.query.sort === 'string' ? req.query.sort : 'sort';
 
-  const filter: Record<string, unknown> = { active: true, deletedAt: null };
-  if (line === 'accessory' || line === 'mug') {
+  const activeCategories = await Category.find({ active: true }).select('_id slug').lean();
+  const activeCatIds = activeCategories.map((c) => c._id);
+
+  const filter: Record<string, unknown> = {
+    active: true,
+    deletedAt: null,
+    category: { $in: activeCatIds },
+  };
+
+  if (categoryParam) {
+    const matched = activeCategories.find(
+      (c) => c.slug === categoryParam || String(c._id) === categoryParam,
+    );
+    if (matched) {
+      filter.category = matched._id;
+    } else if (categoryParam === 'accessory' || categoryParam === 'mug') {
+      filter.line = categoryParam;
+    } else {
+      res.json({ products: [] });
+      return;
+    }
+  } else if (line === 'accessory' || line === 'mug') {
     filter.line = line;
   }
+
   if (q) {
     const safe = escapeRegex(q);
     filter.$or = [
@@ -86,10 +113,11 @@ publicRouter.get('/products/:slug', async (req: Request, res: Response) => {
   }
 
   const product = await Product.findOne({ slug, active: true, deletedAt: null })
-    .populate('category', 'name slug line')
+    .populate('category', 'name slug line active')
     .lean();
 
-  if (!product) {
+  const categoryObj = product?.category as { active?: boolean } | null | undefined;
+  if (!product || categoryObj?.active === false) {
     res.status(404).json({ error: 'NOT_FOUND', message: 'المنتج غير موجود أو غير متاح حاليا.' });
     return;
   }

@@ -157,6 +157,22 @@ export const productSchema = z.object({
   sortOrder: z.number().int().min(0).max(1000).default(0),
 });
 
+export const categorySchema = z.object({
+  name: z.string().trim().min(2, 'اسم الفئة مطلوب.').max(80, 'اسم الفئة طويل جدا.'),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, 'الرابط المختصر يجب أن يحتوي على حروف إنجليزية صغيرة وأرقام وشرطة فقط.')
+    .max(80)
+    .optional()
+    .or(z.literal('')),
+  line: z.enum(['accessory', 'mug']).default('accessory'),
+  description: z.string().trim().max(400).default(''),
+  active: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+});
+
 export const zoneSchema = z.object({
   name: z.string().trim().min(2, 'اسم المنطقة مطلوب.').max(80),
   fee: z.number().min(0, 'رسوم التوصيل لا يمكن أن تكون سالبة.').max(1000),

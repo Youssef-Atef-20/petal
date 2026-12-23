@@ -6,6 +6,7 @@ import {
   Package,
   Settings,
   Sparkles,
+  Tags,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -17,6 +18,7 @@ const ADMIN_LINKS = [
   { to: '/admin/orders', label: 'الطلبات', icon: ClipboardList },
   { to: '/admin/custom-requests', label: 'تصميم خاص', icon: Sparkles },
   { to: '/admin/products', label: 'المنتجات', icon: Package },
+  { to: '/admin/categories', label: 'الفئات', icon: Tags },
   { to: '/admin/delivery-zones', label: 'التوصيل', icon: MapPin },
   { to: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];

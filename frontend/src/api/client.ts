@@ -80,7 +80,9 @@ export interface ApiCategory {
   slug: string;
   line: 'accessory' | 'mug';
   description: string;
+  active?: boolean;
   sortOrder?: number;
+  productCount?: number;
 }
 
 export interface ApiProduct {
