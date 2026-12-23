@@ -1,5 +1,6 @@
 import { CheckCircle2, MessageCircle, PackageSearch } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { CopyOrderCode } from '../components/CopyOrderCode';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
 import { STORE_CONFIG } from '../data/seed';
@@ -52,11 +53,11 @@ export function OrderConfirmationPage() {
           <p className="text-base text-muted">
             يرجى الاحتفاظ برقم الطلب التالي لمتابعة حالته وتأكيده عبر واتساب:
           </p>
-          <p
-            dir="ltr"
-            className="mx-auto inline-block rounded-[14px] border border-border-strong bg-cream px-5 py-2 text-xl font-extrabold tracking-wide text-maroon"
-          >
-            {displayOrderNumber}
+          <div className="pt-1">
+            <CopyOrderCode orderCode={displayOrderNumber} variant="prominent" />
+          </div>
+          <p className="text-sm text-muted">
+            يرجى حفظ رقم الطلب لاستخدامه في متابعة حالة الطلب.
           </p>
         </div>
 

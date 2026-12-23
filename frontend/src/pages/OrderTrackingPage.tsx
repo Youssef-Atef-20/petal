@@ -1,6 +1,7 @@
 import { PackageSearch } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ApiError, apiFetch } from '../api/client';
+import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
@@ -135,12 +136,10 @@ export function OrderTrackingPage() {
           aria-live="polite"
           className="mt-5 space-y-4 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-xs text-muted">رقم الطلب</p>
-              <p dir="ltr" className="text-lg font-extrabold text-maroon">
-                {result.orderCode}
-              </p>
+              <CopyOrderCode orderCode={result.orderCode} variant="compact" />
             </div>
             <StatusPill
               label={result.statusLabel}

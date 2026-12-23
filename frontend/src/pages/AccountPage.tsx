@@ -2,6 +2,7 @@ import { LogOut, Package, Shield, User } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, apiFetch, type ApiZone } from '../api/client';
+import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
@@ -288,11 +289,9 @@ export function AccountPage() {
                 key={order.orderCode}
                 className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p dir="ltr" className="text-start text-base font-extrabold text-maroon">
-                      {order.orderCode}
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <CopyOrderCode orderCode={order.orderCode} variant="compact" />
                     <p className="text-xs text-muted">
                       {new Date(order.createdAt).toLocaleDateString('ar-EG')} • {order.zoneName}
                     </p>
