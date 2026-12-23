@@ -10,6 +10,8 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { clearAuthSession } from '../store/authSlice';
+import { useAppDispatch } from '../store/hooks';
 
 const ADMIN_LINKS = [
   { to: '/admin/orders', label: 'الطلبات', icon: ClipboardList },
@@ -21,6 +23,7 @@ const ADMIN_LINKS = [
 
 export function AdminLayout() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [adminName, setAdminName] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
 
@@ -35,7 +38,7 @@ export function AdminLayout() {
       .catch(() => {
         if (!active) return;
         setChecking(false);
-        navigate('/admin/login', { replace: true });
+        navigate('/login', { replace: true });
       });
     return () => {
       active = false;
@@ -44,9 +47,10 @@ export function AdminLayout() {
 
   const handleLogout = async () => {
     try {
-      await apiFetch('/api/admin/auth/logout', { method: 'POST' });
+      await apiFetch('/api/auth/logout', { method: 'POST' });
     } finally {
-      navigate('/admin/login', { replace: true });
+      dispatch(clearAuthSession());
+      navigate('/login', { replace: true });
     }
   };
 

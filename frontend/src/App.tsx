@@ -1,7 +1,14 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { StoreLayout } from './layouts/StoreLayout';
 import { HomePage } from './pages/HomePage';
+import { fetchAuthSession } from './store/authSlice';
+import { useAppDispatch } from './store/hooks';
+
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
 
 const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })));
 const ProductDetailPage = lazy(() =>
@@ -26,9 +33,6 @@ const PoliciesPage = lazy(() =>
 
 const AdminLayout = lazy(() =>
   import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })),
-);
-const AdminLoginPage = lazy(() =>
-  import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })),
 );
 const AdminOrdersPage = lazy(() =>
   import('./pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
@@ -75,6 +79,12 @@ function NotFoundPage() {
 }
 
 export default function App() {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    void dispatch(fetchAuthSession());
+  }, [dispatch]);
+
   return (
     <BrowserRouter>
       <Suspense fallback={<RouteFallback />}>
@@ -90,11 +100,13 @@ export default function App() {
             <Route path="/track" element={<OrderTrackingPage />} />
             <Route path="/custom-design" element={<CustomDesignPage />} />
             <Route path="/policies" element={<PoliciesPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/account" element={<AccountPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 
-          {/* Admin Login & Protected Shell */}
-          <Route path="/admin/login" element={<AdminLoginPage />} />
+          {/* Admin Login redirects to unified auth page */}
+          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="/admin/orders" replace />} />
             <Route path="orders" element={<AdminOrdersPage />} />

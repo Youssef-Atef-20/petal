@@ -44,6 +44,7 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { items, giftWrapping, giftMessage } = useAppSelector((state) => state.cart);
+  const { customer } = useAppSelector((state) => state.auth);
   const subtotal = useAppSelector(selectCartSubtotal);
 
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
@@ -52,10 +53,10 @@ export function CheckoutPage() {
   const [loadingInit, setLoadingInit] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [zoneId, setZoneId] = useState('');
-  const [address, setAddress] = useState('');
+  const [name, setName] = useState(() => customer?.name ?? '');
+  const [phone, setPhone] = useState(() => customer?.mobile ?? '');
+  const [zoneId, setZoneId] = useState(() => customer?.defaultZoneId ?? '');
+  const [address, setAddress] = useState(() => customer?.defaultAddress ?? '');
   const [notes, setNotes] = useState('');
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [errors, setErrors] = useState<CheckoutErrors>({});
@@ -71,7 +72,20 @@ export function CheckoutPage() {
       .then(([zRes, sRes]) => {
         if (!active) return;
         setZones(zRes.zones);
-        setZoneId(zRes.zones[0]?._id ?? '');
+        setZoneId((prev) => {
+          if (prev && zRes.zones.some((z) => z._id === prev)) return prev;
+          if (customer?.defaultZoneId && zRes.zones.some((z) => z._id === customer.defaultZoneId)) {
+            return customer.defaultZoneId;
+          }
+          return zRes.zones[0]?._id ?? '';
+        });
+        if (customer) {
+          setName((prev) => prev || customer.name);
+          setPhone((prev) => prev || customer.mobile);
+          if (customer.defaultAddress) {
+            setAddress((prev) => prev || customer.defaultAddress);
+          }
+        }
         setSettings(sRes.settings);
         setInitError(null);
       })
@@ -89,7 +103,7 @@ export function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [customer]);
 
   const selectedZone = zones.find((z) => z._id === zoneId);
   const giftWrappingFee = settings?.giftWrappingFee ?? STORE_CONFIG.giftWrappingFee;

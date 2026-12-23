@@ -1,8 +1,10 @@
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { LogOut, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { apiFetch } from '../api/client';
+import { clearAuthSession } from '../store/authSlice';
 import { selectCartCount } from '../store/cartSlice';
-import { useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { toArabicIndic } from '../utils/format';
 import { PetalLogo } from './PetalLogo';
 
@@ -14,13 +16,11 @@ const NAV_LINKS = [
   { to: '/policies', label: 'السياسات' },
 ];
 
-/**
- * Single consistent sticky header used across mobile, tablet, and desktop
- * (fixes the Figma defect where tablet header differed from mobile/desktop).
- */
 export function Header() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const cartCount = useAppSelector(selectCartCount);
+  const { role, customer } = useAppSelector((state) => state.auth);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,10 +32,19 @@ export function Header() {
     navigate(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
   };
 
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      dispatch(clearAuthSession());
+      setMenuOpen(false);
+      navigate('/');
+    }
+  };
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-cream/95 shadow-[var(--shadow-header)] backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-        {/* Right side (RTL start): menu button on mobile/tablet + brand */}
         <div className="flex items-center gap-1 sm:gap-2">
           <button
             type="button"
@@ -66,7 +75,6 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Center navigation on desktop */}
         <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <NavLink
@@ -86,7 +94,6 @@ export function Header() {
           ))}
         </nav>
 
-        {/* Left side (RTL end): Search, Cart, and Admin Login icons */}
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -118,17 +125,44 @@ export function Header() {
             )}
           </Link>
 
-          <Link
-            to="/admin/login"
-            aria-label="تسجيل الدخول"
-            className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[16px] text-ink transition-colors hover:bg-surface-blush"
-          >
-            <User className="h-5 w-5" aria-hidden="true" />
-          </Link>
+          {role === 'customer' && customer ? (
+            <div className="flex items-center gap-1">
+              <Link
+                to="/account"
+                aria-label="حسابي"
+                className="touch-target inline-flex min-h-11 max-w-[120px] items-center gap-1.5 rounded-[16px] bg-surface-blush px-2.5 text-xs font-bold text-maroon hover:bg-blush/50 sm:max-w-[160px] sm:px-3 sm:text-sm"
+              >
+                <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{customer.name}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="تسجيل الخروج"
+                className="touch-target hidden h-11 w-11 items-center justify-center rounded-[16px] text-muted transition-colors hover:bg-danger-bg hover:text-danger sm:inline-flex"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : role === 'admin' ? (
+            <Link
+              to="/admin/orders"
+              className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[16px] bg-maroon px-3 text-xs font-bold text-white sm:text-sm"
+            >
+              <span>لوحة الإدارة</span>
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              aria-label="تسجيل الدخول"
+              className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[16px] text-ink transition-colors hover:bg-surface-blush"
+            >
+              <User className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
 
-      {/* Expandable Search Panel */}
       {searchOpen && (
         <div
           id="header-search-panel"
@@ -161,7 +195,6 @@ export function Header() {
         </div>
       )}
 
-      {/* Mobile / Tablet Navigation Drawer */}
       {menuOpen && (
         <nav
           id="mobile-nav-drawer"
@@ -188,13 +221,32 @@ export function Header() {
               </li>
             ))}
             <li className="mt-1 border-t border-border pt-2">
-              <Link
-                to="/admin/orders"
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center rounded-[16px] px-4 text-sm font-medium text-muted hover:bg-surface-warm hover:text-maroon"
-              >
-                لوحة الإدارة (نسخة تجريبية)
-              </Link>
+              {role === 'customer' && customer ? (
+                <div className="flex items-center justify-between gap-2 px-2">
+                  <Link
+                    to="/account"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-11 flex-1 items-center rounded-[14px] px-2 text-sm font-bold text-maroon"
+                  >
+                    حسابي ({customer.name})
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="min-h-11 rounded-[14px] px-3 text-sm font-semibold text-danger"
+                  >
+                    خروج
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-[16px] px-4 text-sm font-semibold text-maroon hover:bg-surface-warm"
+                >
+                  تسجيل الدخول / إنشاء حساب
+                </Link>
+              )}
             </li>
           </ul>
         </nav>

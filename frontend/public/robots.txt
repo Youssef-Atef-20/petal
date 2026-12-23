@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /login
+Disallow: /order-confirmation
+
+Sitemap: https://petal-yg.vercel.app/sitemap.xml
