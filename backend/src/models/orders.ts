@@ -30,6 +30,7 @@ export interface IOrder {
   _id: Types.ObjectId;
   orderCode: string;
   idempotencyKey: string;
+  customerId?: Types.ObjectId | null;
   customerName: string;
   mobile: string;
   zoneSnapshot: {
@@ -97,6 +98,7 @@ const OrderSchema = new Schema<IOrder>(
   {
     orderCode: { type: String, required: true, unique: true, uppercase: true, trim: true },
     idempotencyKey: { type: String, required: true, unique: true, trim: true },
+    customerId: { type: Schema.Types.ObjectId, ref: 'Customer', default: null, index: true },
     customerName: { type: String, required: true, trim: true, maxlength: 100 },
     mobile: { type: String, required: true, trim: true, index: true },
     zoneSnapshot: {

@@ -8,12 +8,13 @@ import {
 import {
   ADMIN_COOKIE_NAME,
   CSRF_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
   clearAuthCookies,
   loginLimiter,
   requireAdmin,
   requireCsrf,
   setAuthCookies,
-  signAdminToken,
+  signSessionToken,
   type AuthedRequest,
 } from '../middleware/auth.js';
 import { AdminUser, AuditLog } from '../models/admin.js';
@@ -54,18 +55,22 @@ async function logAudit(actor: string, action: string, entity: string, entityId:
 // --- Auth ---
 
 adminRouter.post('/auth/login', loginLimiter, async (req: Request, res: Response) => {
-  const parsed = loginSchema.safeParse(req.body);
+  const rawBody = (req.body ?? {}) as Record<string, unknown>;
+  const parsed = loginSchema.safeParse({
+    identifier: rawBody.identifier ?? rawBody.username,
+    password: rawBody.password,
+  });
   if (!parsed.success) {
     res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
     return;
   }
 
-  const username = parsed.data.username.toLowerCase();
+  const username = parsed.data.identifier.toLowerCase();
   const user = await AdminUser.findOne({ username, active: true }).lean();
   if (!user) {
     res.status(401).json({
       error: 'INVALID_CREDENTIALS',
-      message: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+      message: 'بيانات الدخول غير صحيحة.',
     });
     return;
   }
@@ -74,22 +79,24 @@ adminRouter.post('/auth/login', loginLimiter, async (req: Request, res: Response
   if (!valid) {
     res.status(401).json({
       error: 'INVALID_CREDENTIALS',
-      message: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+      message: 'بيانات الدخول غير صحيحة.',
     });
     return;
   }
 
-  const token = signAdminToken({
+  const token = signSessionToken({
     sub: String(user._id),
+    accountType: 'admin',
     username: user.username,
     name: user.name,
     role: user.role,
   });
 
-  const csrfToken = setAuthCookies(res, token);
-  await logAudit(user.username, 'login', 'AdminUser', String(user._id));
+  const csrfToken = setAuthCookies(res, token, 'admin');
+  await logAudit(user.username, 'admin_login', 'AdminUser', String(user._id));
 
   res.json({
+    role: 'admin',
     admin: {
       id: String(user._id),
       username: user.username,
@@ -108,9 +115,11 @@ adminRouter.post('/auth/logout', requireCsrf, (_req: Request, res: Response) => 
 adminRouter.get('/auth/me', requireAdmin, (req: AuthedRequest, res: Response) => {
   let csrfToken = req.cookies?.[CSRF_COOKIE_NAME] as string | undefined;
   if (!csrfToken) {
-    const token = req.cookies?.[ADMIN_COOKIE_NAME] as string | undefined;
+    const token =
+      (req.cookies?.[SESSION_COOKIE_NAME] as string | undefined) ??
+      (req.cookies?.[ADMIN_COOKIE_NAME] as string | undefined);
     if (token) {
-      csrfToken = setAuthCookies(res, token);
+      csrfToken = setAuthCookies(res, token, 'admin');
     }
   }
   res.json({ admin: req.admin, csrfToken });

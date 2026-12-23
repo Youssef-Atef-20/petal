@@ -4,33 +4,47 @@ import { rateLimit } from 'express-rate-limit';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { getEnv } from '../config/env.js';
 
+export const SESSION_COOKIE_NAME = 'petal_session';
 export const ADMIN_COOKIE_NAME = 'petal_admin_token';
 export const CSRF_COOKIE_NAME = 'petal_csrf';
 
-export interface AdminJwtPayload {
+export interface SessionJwtPayload {
   sub: string;
-  username: string;
+  accountType: 'admin' | 'customer';
+  username?: string;
+  mobile?: string;
   name: string;
-  role: 'operator' | 'owner';
+  role: 'operator' | 'owner' | 'customer';
 }
 
 export interface AuthedRequest extends Request {
-  admin?: AdminJwtPayload;
+  sessionUser?: SessionJwtPayload;
+  admin?: {
+    sub: string;
+    username: string;
+    name: string;
+    role: 'operator' | 'owner';
+  };
+  customer?: {
+    sub: string;
+    mobile: string;
+    name: string;
+  };
 }
 
-export function signAdminToken(payload: AdminJwtPayload): string {
+export function signSessionToken(payload: SessionJwtPayload): string {
   const env = getEnv();
   if (!env.jwtAccessSecret || env.jwtAccessSecret.length < 16) {
     throw new Error('JWT_ACCESS_SECRET is missing or too short');
   }
   const options: SignOptions = {
-    expiresIn: env.jwtAccessExpiresIn as SignOptions['expiresIn'],
+    expiresIn: (payload.accountType === 'customer' ? '7d' : env.jwtAccessExpiresIn) as SignOptions['expiresIn'],
     algorithm: 'HS256',
   };
   return jwt.sign(payload, env.jwtAccessSecret, options);
 }
 
-export function verifyAdminToken(token: string): AdminJwtPayload | null {
+export function verifySessionToken(token: string): SessionJwtPayload | null {
   const env = getEnv();
   if (!env.jwtAccessSecret || env.jwtAccessSecret.length < 16) {
     return null;
@@ -41,16 +55,30 @@ export function verifyAdminToken(token: string): AdminJwtPayload | null {
       typeof decoded === 'object' &&
       decoded !== null &&
       typeof decoded.sub === 'string' &&
-      typeof decoded.username === 'string' &&
-      typeof decoded.name === 'string' &&
-      (decoded.role === 'operator' || decoded.role === 'owner')
+      typeof decoded.name === 'string'
     ) {
-      return {
-        sub: decoded.sub,
-        username: decoded.username,
-        name: decoded.name,
-        role: decoded.role,
-      };
+      if (
+        (decoded.accountType === 'admin' || (!decoded.accountType && (decoded.role === 'operator' || decoded.role === 'owner'))) &&
+        typeof decoded.username === 'string' &&
+        (decoded.role === 'operator' || decoded.role === 'owner')
+      ) {
+        return {
+          sub: decoded.sub,
+          accountType: 'admin',
+          username: decoded.username,
+          name: decoded.name,
+          role: decoded.role,
+        };
+      }
+      if (decoded.accountType === 'customer' && typeof decoded.mobile === 'string') {
+        return {
+          sub: decoded.sub,
+          accountType: 'customer',
+          mobile: decoded.mobile,
+          name: decoded.name,
+          role: 'customer',
+        };
+      }
     }
     return null;
   } catch {
@@ -58,25 +86,30 @@ export function verifyAdminToken(token: string): AdminJwtPayload | null {
   }
 }
 
-export function setAuthCookies(res: Response, token: string): string {
+export function setAuthCookies(
+  res: Response,
+  token: string,
+  accountType: 'admin' | 'customer' = 'admin',
+): string {
   const env = getEnv();
   const csrfToken = randomBytes(24).toString('hex');
+  const maxAge = accountType === 'customer' ? 7 * 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
 
-  res.cookie(ADMIN_COOKIE_NAME, token, {
+  res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: env.cookieSecure,
     sameSite: env.cookieSameSite,
     path: '/api',
-    maxAge: 15 * 60 * 1000, // 15 minutes
+    maxAge,
   });
 
-  // Readable by frontend JS strictly for double-submit CSRF header
+  // Readable by frontend JS on same-origin; also returned in JSON for cross-site SPAs
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
     secure: env.cookieSecure,
     sameSite: env.cookieSameSite,
     path: '/',
-    maxAge: 15 * 60 * 1000,
+    maxAge,
   });
 
   return csrfToken;
@@ -84,12 +117,14 @@ export function setAuthCookies(res: Response, token: string): string {
 
 export function clearAuthCookies(res: Response): void {
   const env = getEnv();
-  res.clearCookie(ADMIN_COOKIE_NAME, {
+  const opts = {
     httpOnly: true,
     secure: env.cookieSecure,
     sameSite: env.cookieSameSite,
     path: '/api',
-  });
+  };
+  res.clearCookie(SESSION_COOKIE_NAME, opts);
+  res.clearCookie(ADMIN_COOKIE_NAME, opts);
   res.clearCookie(CSRF_COOKIE_NAME, {
     httpOnly: false,
     secure: env.cookieSecure,
@@ -98,26 +133,66 @@ export function clearAuthCookies(res: Response): void {
   });
 }
 
+function extractSessionFromRequest(req: Request): SessionJwtPayload | null {
+  const token =
+    (req.cookies?.[SESSION_COOKIE_NAME] as string | undefined) ??
+    (req.cookies?.[ADMIN_COOKIE_NAME] as string | undefined);
+  if (!token) return null;
+  return verifySessionToken(token);
+}
+
 export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
-  const token = req.cookies?.[ADMIN_COOKIE_NAME] as string | undefined;
-  if (!token) {
+  const payload = extractSessionFromRequest(req);
+  if (!payload || payload.accountType !== 'admin' || !payload.username) {
     res.status(401).json({
       error: 'UNAUTHORIZED',
-      message: 'يلزم تسجيل الدخول للوصول إلى لوحة الإدارة.',
+      message: 'يلزم تسجيل الدخول بحساب الإدارة للوصول إلى هذه الصفحة.',
     });
     return;
   }
 
-  const payload = verifyAdminToken(token);
-  if (!payload) {
+  req.sessionUser = payload;
+  req.admin = {
+    sub: payload.sub,
+    username: payload.username,
+    name: payload.name,
+    role: payload.role as 'operator' | 'owner',
+  };
+  next();
+}
+
+export function requireCustomer(req: AuthedRequest, res: Response, next: NextFunction): void {
+  const payload = extractSessionFromRequest(req);
+  if (!payload || payload.accountType !== 'customer' || !payload.mobile) {
     res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'انتهت جلسة الدخول، من فضلك سجلي الدخول مرة أخرى.',
+      error: 'UNAUTHORIZED',
+      message: 'يلزم تسجيل الدخول أولًا للوصول إلى حسابك.',
     });
     return;
   }
 
-  req.admin = payload;
+  req.sessionUser = payload;
+  req.customer = {
+    sub: payload.sub,
+    mobile: payload.mobile,
+    name: payload.name,
+  };
+  next();
+}
+
+/**
+ * Attaches req.customer if a valid customer session cookie is present,
+ * without blocking guest checkout.
+ */
+export function optionalCustomer(req: AuthedRequest, _res: Response, next: NextFunction): void {
+  const payload = extractSessionFromRequest(req);
+  if (payload && payload.accountType === 'customer' && payload.mobile) {
+    req.customer = {
+      sub: payload.sub,
+      mobile: payload.mobile,
+      name: payload.name,
+    };
+  }
   next();
 }
 
@@ -157,12 +232,23 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
 
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 8,
+  limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
     error: 'LOGIN_RATE_LIMITED',
     message: 'محاولات دخول كثيرة، من فضلك انتظري قليلًا ثم حاولي مرة أخرى.',
+  },
+});
+
+export const signupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    error: 'SIGNUP_RATE_LIMITED',
+    message: 'محاولات إنشاء حساب كثيرة، من فضلك انتظري قليلًا ثم حاولي مرة أخرى.',
   },
 });
 

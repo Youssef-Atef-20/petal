@@ -6,7 +6,7 @@ import {
   normalizeEgyptianPhone,
   ORDER_STATUS_LABELS,
 } from '../domain/orders.js';
-import { orderCreateLimiter, trackLimiter } from '../middleware/auth.js';
+import { optionalCustomer, orderCreateLimiter, trackLimiter, type AuthedRequest } from '../middleware/auth.js';
 import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js';
 import { CustomRequest, Order } from '../models/orders.js';
 import {
@@ -121,7 +121,7 @@ publicRouter.get('/settings', async (_req: Request, res: Response) => {
   });
 });
 
-publicRouter.post('/orders', orderCreateLimiter, async (req: Request, res: Response) => {
+publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: AuthedRequest, res: Response) => {
   const idempotencyKey = req.header('Idempotency-Key')?.trim();
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120) {
     res.status(400).json({
@@ -305,6 +305,7 @@ publicRouter.post('/orders', orderCreateLimiter, async (req: Request, res: Respo
   const created = await Order.create({
     orderCode,
     idempotencyKey,
+    customerId: req.customer?.sub ?? null,
     customerName: data.customerName,
     mobile: normalizedMobile,
     zoneSnapshot: {

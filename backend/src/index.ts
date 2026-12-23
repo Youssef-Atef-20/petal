@@ -10,7 +10,9 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { getEnv } from './config/env.js';
 import { connectToDatabase, getDatabaseStatus } from './db/mongo.js';
+import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
 
 const env = getEnv();
@@ -105,6 +107,8 @@ app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+app.use('/api/auth', authRouter);
+app.use('/api/account', accountRouter);
 app.use('/api', publicRouter);
 app.use('/api/admin', adminRouter);
 
