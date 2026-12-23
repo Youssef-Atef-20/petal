@@ -1,32 +1,51 @@
 {
-  "version": "1.0",
-  "name": "Petal",
-  "description": "متجر عربي للمنتجات اليدوية المصنوعة عند الطلب في مدينة المنصورة: إكسسوارات يدوية ومجات مزينة بالاستراس مع توصيل منزلي داخل المنصورة وعربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام.",
-  "url": "https://petal-yg.vercel.app",
-  "language": "ar",
-  "deliveryArea": "المنصورة، مصر",
-  "orderChannels": ["website", "whatsapp"],
-  "resources": [
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Petal",
+    "identifier": "petal-yg.vercel.app"
+  },
+  "entries": [
     {
-      "name": "الصفحة الرئيسية",
-      "url": "https://petal-yg.vercel.app/"
+      "identifier": "urn:air:petal-yg.vercel.app:docs:llms",
+      "displayName": "Petal — ملخص المتجر",
+      "type": "text/markdown",
+      "url": "https://petal-yg.vercel.app/llms.txt",
+      "description": "ملخص متجر Petal للمنتجات اليدوية المصنوعة عند الطلب في مدينة المنصورة: إكسسوارات يدوية ومجات مزينة بالاستراس، توصيل منزلي داخل المنصورة فقط، وعربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام."
     },
     {
-      "name": "المتجر والكتالوج",
-      "url": "https://petal-yg.vercel.app/shop"
+      "identifier": "urn:air:petal-yg.vercel.app:web:home",
+      "displayName": "Petal — الصفحة الرئيسية",
+      "type": "text/html",
+      "url": "https://petal-yg.vercel.app/",
+      "description": "الصفحة الرئيسية لمتجر Petal في المنصورة، تعرض الإكسسوارات اليدوية ومجات الاستراس وطريقة الطلب عبر الموقع وتأكيد واتساب."
     },
     {
-      "name": "طلب تصميم خاص",
-      "url": "https://petal-yg.vercel.app/custom-design"
+      "identifier": "urn:air:petal-yg.vercel.app:web:shop",
+      "displayName": "Petal — المتجر والكتالوج",
+      "type": "text/html",
+      "url": "https://petal-yg.vercel.app/shop",
+      "description": "تصفح المنتجات المتاحة حاليا في Petal مع الأسعار والتعديلات ومدة التنفيذ المباشرة من الموقع."
     },
     {
-      "name": "تتبع الطلب",
-      "url": "https://petal-yg.vercel.app/track"
+      "identifier": "urn:air:petal-yg.vercel.app:web:custom-design",
+      "displayName": "Petal — طلب تصميم خاص",
+      "type": "text/html",
+      "url": "https://petal-yg.vercel.app/custom-design",
+      "description": "نموذج إرسال فكرة تصميم خاص لمراجعتها وتحديد السعر ومدة التنفيذ."
     },
     {
-      "name": "السياسات وطريقة الطلب",
-      "url": "https://petal-yg.vercel.app/policies"
+      "identifier": "urn:air:petal-yg.vercel.app:web:track",
+      "displayName": "Petal — تتبع الطلب",
+      "type": "text/html",
+      "url": "https://petal-yg.vercel.app/track",
+      "description": "متابعة حالة الطلب والمبالغ باستخدام رقم الطلب ورقم الموبايل."
+    },
+    {
+      "identifier": "urn:air:petal-yg.vercel.app:web:policies",
+      "displayName": "Petal — السياسات وطريقة الطلب",
+      "type": "text/html",
+      "url": "https://petal-yg.vercel.app/policies",
+      "description": "تفاصيل الصنع عند الطلب، عربون ٥٠٪ عبر إنستاباي، سياسة الإلغاء، الاستبدال عند العيوب أو الكسر، والتوصيل داخل المنصورة."
     }
-  ],
-  "documentation": "https://petal-yg.vercel.app/llms.txt"
+  ]
 }
