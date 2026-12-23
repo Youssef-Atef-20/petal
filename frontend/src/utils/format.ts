@@ -78,6 +78,14 @@ export function isMongoObjectId(id: string): boolean {
   return /^[a-f\d]{24}$/i.test(id);
 }
 
+const LOCAL_400W_IMAGES = new Set([
+  '/images/accessory-bracelet.webp',
+  '/images/accessory-hairclip.webp',
+  '/images/accessory-necklace.webp',
+  '/images/gift-wrapping.webp',
+  '/images/rhinestone-mug.webp',
+]);
+
 /**
  * Optimizes Cloudinary image URLs with f_auto,q_auto,w_<width>,c_limit
  * and maps local /images/*.jpg assets to their compressed .webp equivalents.
@@ -97,4 +105,20 @@ export function optimizeImageUrl(url: string, width = 600): string {
     return url.replace(/\.jpg$/, '.webp');
   }
   return url;
+}
+
+/**
+ * Returns a responsive srcSet string for product/category images when available.
+ */
+export function buildImageSrcSet(url: string): string | undefined {
+  if (!url) return undefined;
+  if (url.includes('res.cloudinary.com') && url.includes('/image/upload/')) {
+    return `${optimizeImageUrl(url, 400)} 400w, ${optimizeImageUrl(url, 600)} 600w`;
+  }
+  const webpUrl = optimizeImageUrl(url, 600);
+  if (LOCAL_400W_IMAGES.has(webpUrl)) {
+    const smallUrl = webpUrl.replace(/\.webp$/, '-400.webp');
+    return `${smallUrl} 400w, ${webpUrl} 600w`;
+  }
+  return undefined;
 }

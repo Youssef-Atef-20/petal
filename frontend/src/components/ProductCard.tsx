@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ApiProduct } from '../api/client';
-import { formatLeadTime, optimizeImageUrl } from '../utils/format';
+import { buildImageSrcSet, formatLeadTime, optimizeImageUrl } from '../utils/format';
 import { Price } from './Price';
 
 interface ProductCardProps {
@@ -20,7 +20,8 @@ export function ProductCard({ product }: ProductCardProps) {
         : 'اكسسوارات يدوية';
 
   const rawUrl = product.images[0]?.url || '/images/hero-petal.jpg';
-  const imageUrl = optimizeImageUrl(rawUrl, 500);
+  const imageUrl = optimizeImageUrl(rawUrl, 600);
+  const imageSrcSet = buildImageSrcSet(rawUrl);
   const imageAlt = product.images[0]?.alt || product.name;
 
   return (
@@ -32,6 +33,8 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="relative aspect-square w-full overflow-hidden bg-surface-warm">
           <img
             src={imageUrl}
+            srcSet={imageSrcSet}
+            sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
             alt={imageAlt}
             width={600}
             height={600}

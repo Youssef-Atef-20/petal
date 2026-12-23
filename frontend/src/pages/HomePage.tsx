@@ -77,8 +77,8 @@ export function HomePage() {
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-warm lg:col-span-6 lg:aspect-auto lg:h-full lg:min-h-[420px]">
             <img
               src="/images/hero-petal-960.webp"
-              srcSet="/images/hero-petal-480.webp 480w, /images/hero-petal-960.webp 960w"
-              sizes="(max-width: 1023px) 100vw, 50vw"
+              srcSet="/images/hero-petal-480.webp 480w, /images/hero-petal-720.webp 720w, /images/hero-petal-960.webp 960w"
+              sizes="(max-width: 1023px) calc(100vw - 32px), 50vw"
               width={960}
               height={600}
               fetchPriority="high"
@@ -102,10 +102,12 @@ export function HomePage() {
         <div className="grid gap-4 md:grid-cols-12">
           <Link
             to="/shop?category=accessory"
-            className="group relative flex min-h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:col-span-7"
+            className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-7 md:h-[280px]"
           >
             <img
               src="/images/accessory-bracelet.webp"
+              srcSet="/images/accessory-bracelet-400.webp 400w, /images/accessory-bracelet.webp 600w"
+              sizes="(max-width: 767px) calc(100vw - 32px), 58vw"
               width={600}
               height={600}
               loading="lazy"
@@ -125,10 +127,12 @@ export function HomePage() {
 
           <Link
             to="/shop?category=mug"
-            className="group relative flex min-h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:col-span-5"
+            className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-5 md:h-[280px]"
           >
             <img
               src="/images/rhinestone-mug.webp"
+              srcSet="/images/rhinestone-mug-400.webp 400w, /images/rhinestone-mug.webp 600w"
+              sizes="(max-width: 767px) calc(100vw - 32px), 42vw"
               width={600}
               height={600}
               loading="lazy"
@@ -156,20 +160,7 @@ export function HomePage() {
         </div>
       )}
 
-      {loading && (
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="aspect-[3/4] animate-pulse rounded-[18px] border border-border bg-surface-warm"
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!loading && !error && (
+      {!error && (
         <>
           {/* Primary Product Grid: Accessories */}
           <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -187,7 +178,26 @@ export function HomePage() {
               </Link>
             </div>
 
-            {accessories.length > 0 ? (
+            {loading ? (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="flex flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                  >
+                    <div className="aspect-square w-full animate-pulse bg-surface-warm" />
+                    <div className="flex flex-col gap-2 p-3 sm:p-4">
+                      <div className="h-3 w-20 animate-pulse rounded bg-surface-warm" />
+                      <div className="h-5 w-4/5 animate-pulse rounded bg-surface-warm" />
+                      <div className="mt-2 flex items-center justify-between pt-2">
+                        <div className="h-5 w-16 animate-pulse rounded bg-surface-warm" />
+                        <div className="h-3 w-14 animate-pulse rounded bg-surface-warm" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : accessories.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                 {accessories.map((product) => (
                   <ProductCard key={product._id} product={product} />
@@ -216,7 +226,26 @@ export function HomePage() {
               </Link>
             </div>
 
-            {mugs.length > 0 ? (
+            {loading ? (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="flex flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                  >
+                    <div className="aspect-square w-full animate-pulse bg-surface-warm" />
+                    <div className="flex flex-col gap-2 p-3 sm:p-4">
+                      <div className="h-3 w-20 animate-pulse rounded bg-surface-warm" />
+                      <div className="h-5 w-4/5 animate-pulse rounded bg-surface-warm" />
+                      <div className="mt-2 flex items-center justify-between pt-2">
+                        <div className="h-5 w-16 animate-pulse rounded bg-surface-warm" />
+                        <div className="h-3 w-14 animate-pulse rounded bg-surface-warm" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : mugs.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                 {mugs.map((product) => (
                   <ProductCard key={product._id} product={product} />

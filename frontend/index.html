@@ -44,14 +44,19 @@
       rel="preload"
       as="image"
       href="/images/hero-petal-960.webp"
-      imagesrcset="/images/hero-petal-480.webp 480w, /images/hero-petal-960.webp 960w"
-      imagesizes="(max-width: 1023px) 100vw, 50vw"
+      imagesrcset="/images/hero-petal-480.webp 480w, /images/hero-petal-720.webp 720w, /images/hero-petal-960.webp 960w"
+      imagesizes="(max-width: 1023px) calc(100vw - 32px), 50vw"
       fetchpriority="high"
     />
 
-    <!-- Preconnect for Google Fonts (loaded asynchronously in main.tsx to avoid render-blocking & inline handlers) -->
+    <!-- Preconnect & preload Google Fonts CSS (attached as stylesheet in main.tsx to avoid render-blocking & inline handlers) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Cormorant+Garamond:wght@600&display=swap"
+    />
     <noscript>
       <link
         rel="stylesheet"
