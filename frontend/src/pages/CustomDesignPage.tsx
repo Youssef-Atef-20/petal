@@ -67,7 +67,7 @@ export function CustomDesignPage() {
       setSubmitError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر إرسال الطلب الآن، حاولي مرة أخرى أو تواصلي معنا عبر واتساب.',
+          : 'تعذّر إرسال الطلب الآن، حاول مرة أخرى أو تواصلي معنا عبر واتساب.',
       );
     } finally {
       setSubmitting(false);

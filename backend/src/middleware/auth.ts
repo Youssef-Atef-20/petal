@@ -212,7 +212,7 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
   if (!cookieToken || !headerToken) {
     res.status(403).json({
       error: 'CSRF_MISSING',
-      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاولي مرة أخرى.',
+      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاول مرة أخرى.',
     });
     return;
   }
@@ -222,7 +222,7 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     res.status(403).json({
       error: 'CSRF_INVALID',
-      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاولي مرة أخرى.',
+      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاول مرة أخرى.',
     });
     return;
   }
@@ -237,7 +237,7 @@ export const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'LOGIN_RATE_LIMITED',
-    message: 'محاولات دخول كثيرة، من فضلك انتظري قليلًا ثم حاولي مرة أخرى.',
+    message: 'محاولات دخول كثيرة، من فضلك انتظري قليلًا ثم حاول مرة أخرى.',
   },
 });
 
@@ -248,7 +248,7 @@ export const signupLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'SIGNUP_RATE_LIMITED',
-    message: 'محاولات إنشاء حساب كثيرة، من فضلك انتظري قليلًا ثم حاولي مرة أخرى.',
+    message: 'محاولات إنشاء حساب كثيرة، من فضلك انتظري قليلًا ثم حاول مرة أخرى.',
   },
 });
 
@@ -259,7 +259,7 @@ export const trackLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'TRACK_RATE_LIMITED',
-    message: 'عدد محاولات التتبع مرتفع الآن، حاولي بعد قليل.',
+    message: 'عدد محاولات التتبع مرتفع الآن، حاول بعد قليل.',
   },
 });
 
@@ -270,6 +270,6 @@ export const orderCreateLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'ORDER_RATE_LIMITED',
-    message: 'تم إرسال طلبات كثيرة خلال وقت قصير، انتظري قليلًا ثم حاولي مرة أخرى.',
+    message: 'تم إرسال طلبات كثيرة خلال وقت قصير، انتظري قليلًا ثم حاول مرة أخرى.',
   },
 });

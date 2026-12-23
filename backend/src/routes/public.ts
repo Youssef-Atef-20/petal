@@ -191,7 +191,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   if (settings.weeklyCapacity > 0 && activeOrdersCount >= settings.weeklyCapacity) {
     res.status(409).json({
       error: 'CAPACITY_FULL',
-      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظًا على الجودة. من فضلك حاولي لاحقًا أو راسلينا على واتساب.',
+      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظًا على الجودة. من فضلك حاول لاحقًا أو راسلينا على واتساب.',
     });
     return;
   }

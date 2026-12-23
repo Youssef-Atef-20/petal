@@ -42,7 +42,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'RATE_LIMITED',
-    message: 'عدد الطلبات مرتفع الآن، من فضلك حاولي بعد قليل.',
+    message: 'عدد الطلبات مرتفع الآن، من فضلك حاول بعد قليل.',
   },
 });
 
@@ -56,13 +56,13 @@ app.use(
     crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: env.isProduction
       ? {
-          directives: {
-            defaultSrc: ["'self'"],
-            imgSrc: ["'self'", 'data:', 'https://res.cloudinary.com'],
-            objectSrc: ["'none'"],
-            frameAncestors: ["'none'"],
-          },
-        }
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'https://res.cloudinary.com'],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+        },
+      }
       : false,
   }),
 );
@@ -102,7 +102,7 @@ app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
   } catch {
     res.status(503).json({
       error: 'DB_UNAVAILABLE',
-      message: 'تعذّر الاتصال بقاعدة البيانات حاليًا، حاولي مرة أخرى بعد قليل.',
+      message: 'تعذّر الاتصال بقاعدة البيانات حاليًا، حاول مرة أخرى بعد قليل.',
     });
   }
 });
@@ -133,7 +133,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     error: isCorsError ? 'CORS_FORBIDDEN' : 'INTERNAL_ERROR',
     message: isCorsError
       ? 'غير مسموح بالوصول من هذا النطاق.'
-      : 'حدث خطأ غير متوقع، حاولي مرة أخرى لاحقًا.',
+      : 'حدث خطأ غير متوقع، حاول مرة أخرى لاحقًا.',
   });
 });
 

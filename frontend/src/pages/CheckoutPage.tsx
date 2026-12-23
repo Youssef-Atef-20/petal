@@ -94,7 +94,7 @@ export function CheckoutPage() {
         setInitError(
           err instanceof ApiError
             ? err.message
-            : 'تعذّر تحميل مناطق التوصيل وإعدادات المتجر. حاولي تحديث الصفحة.',
+            : 'تعذّر تحميل مناطق التوصيل وإعدادات المتجر. حاول تحديث الصفحة.',
         );
       })
       .finally(() => {
@@ -201,7 +201,7 @@ export function CheckoutPage() {
       setSubmitError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر إرسال الطلب الآن. بياناتك ما زالت محفوظة، حاولي مرة أخرى.',
+          : 'تعذّر إرسال الطلب الآن. بياناتك ما زالت محفوظة، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);

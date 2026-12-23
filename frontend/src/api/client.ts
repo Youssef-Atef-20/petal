@@ -58,7 +58,7 @@ export async function apiFetch<T>(
     throw new ApiError(
       response.status,
       payload?.error ?? 'REQUEST_FAILED',
-      payload?.message ?? 'تعذّر إتمام الطلب الآن، حاولي مرة أخرى.',
+      payload?.message ?? 'تعذّر إتمام الطلب الآن، حاول مرة أخرى.',
     );
   }
 
@@ -217,7 +217,7 @@ export async function uploadToCloudinarySigned(
   });
 
   if (!cloudRes.ok) {
-    throw new Error('تعذّر رفع الصورة إلى خدمة الصور، حاولي مرة أخرى.');
+    throw new Error('تعذّر رفع الصورة إلى خدمة الصور، حاول مرة أخرى.');
   }
 
   const data = (await cloudRes.json()) as { public_id: string; secure_url: string };

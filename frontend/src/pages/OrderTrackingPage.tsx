@@ -59,7 +59,7 @@ export function OrderTrackingPage() {
       setApiError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر البحث عن الطلب حاليًا، حاولي مرة أخرى بعد قليل.',
+          : 'تعذّر البحث عن الطلب حاليًا، حاول مرة أخرى بعد قليل.',
       );
     } finally {
       setLoading(false);

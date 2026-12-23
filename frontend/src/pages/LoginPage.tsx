@@ -95,7 +95,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذّر تسجيل الدخول الآن، حاولي مرة أخرى.',
+        err instanceof ApiError ? err.message : 'تعذّر تسجيل الدخول الآن، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);
@@ -143,7 +143,7 @@ export function LoginPage() {
       navigate(fromPath, { replace: true });
     } catch (err) {
       setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذّر إنشاء الحساب الآن، حاولي مرة أخرى.',
+        err instanceof ApiError ? err.message : 'تعذّر إنشاء الحساب الآن، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);
@@ -186,9 +186,8 @@ export function LoginPage() {
               setTab('login');
               setSubmitError(null);
             }}
-            className={`min-h-11 rounded-[12px] text-sm font-bold transition-colors ${
-              tab === 'login' ? 'bg-maroon text-white' : 'text-ink hover:bg-surface-blush'
-            }`}
+            className={`min-h-11 rounded-[12px] text-sm font-bold transition-colors ${tab === 'login' ? 'bg-maroon text-white' : 'text-ink hover:bg-surface-blush'
+              }`}
           >
             تسجيل الدخول
           </button>
@@ -200,9 +199,8 @@ export function LoginPage() {
               setTab('signup');
               setSubmitError(null);
             }}
-            className={`min-h-11 rounded-[12px] text-sm font-bold transition-colors ${
-              tab === 'signup' ? 'bg-maroon text-white' : 'text-ink hover:bg-surface-blush'
-            }`}
+            className={`min-h-11 rounded-[12px] text-sm font-bold transition-colors ${tab === 'signup' ? 'bg-maroon text-white' : 'text-ink hover:bg-surface-blush'
+              }`}
           >
             إنشاء حساب
           </button>

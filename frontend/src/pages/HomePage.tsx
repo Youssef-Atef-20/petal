@@ -23,7 +23,7 @@ export function HomePage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : 'تعذّر تحميل المنتجات الآن، حاولي تحديث الصفحة.',
+            : 'تعذّر تحميل المنتجات الآن، حاول تحديث الصفحة.',
         );
       })
       .finally(() => {
