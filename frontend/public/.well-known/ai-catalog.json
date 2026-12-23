@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "name": "Petal",
+  "description": "متجر عربي للمنتجات اليدوية المصنوعة عند الطلب في مدينة المنصورة: إكسسوارات يدوية ومجات مزينة بالاستراس مع توصيل منزلي داخل المنصورة وعربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام.",
+  "url": "https://petal-yg.vercel.app",
+  "language": "ar",
+  "deliveryArea": "المنصورة، مصر",
+  "orderChannels": ["website", "whatsapp"],
+  "resources": [
+    {
+      "name": "الصفحة الرئيسية",
+      "url": "https://petal-yg.vercel.app/"
+    },
+    {
+      "name": "المتجر والكتالوج",
+      "url": "https://petal-yg.vercel.app/shop"
+    },
+    {
+      "name": "طلب تصميم خاص",
+      "url": "https://petal-yg.vercel.app/custom-design"
+    },
+    {
+      "name": "تتبع الطلب",
+      "url": "https://petal-yg.vercel.app/track"
+    },
+    {
+      "name": "السياسات وطريقة الطلب",
+      "url": "https://petal-yg.vercel.app/policies"
+    }
+  ],
+  "documentation": "https://petal-yg.vercel.app/llms.txt"
+}
