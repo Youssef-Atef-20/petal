@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand & Palette Tokens */
+  --color-cream: #FBF6F1;
+  --color-surface: #FFFFFF;
+  --color-surface-blush: #F6E9E8;
+  --color-surface-warm: #F3EAE2;
+  --color-maroon: #5E1F2E;
+  --color-maroon-dark: #471622;
+  --color-maroon-soft: #7A3244;
+  --color-blush: #E8C5CA;
+  --color-rose: #A95C68;
+  --color-ink: #2A1D1F;
+  --color-muted: #655255;
+  --color-border: #E5D6CE;
+  --color-border-strong: #D4BFB4;
+
+  /* Status tokens (always paired with Arabic text label) */
+  --color-success: #1F6E4A;
+  --color-success-bg: #E8F5EE;
+  --color-warning: #8A5300;
+  --color-warning-bg: #FEF4E2;
+  --color-info: #1E4E79;
+  --color-info-bg: #E8F2FB;
+  --color-danger: #9B1C2E;
+  --color-danger-bg: #FCEBEC;
+
+  /* Typography */
+  --font-sans: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Cormorant Garamond", Georgia, serif;
+
+  /* Radii (16–20px soft editorial feel) */
+  --radius-card: 18px;
+  --radius-control: 16px;
+  --radius-sheet: 20px;
+
+  /* Subtle warm shadows */
+  --shadow-card: 0 2px 10px -2px rgba(94, 31, 46, 0.06), 0 1px 3px rgba(42, 29, 31, 0.04);
+  --shadow-nav: 0 -4px 16px -4px rgba(42, 29, 31, 0.08);
+  --shadow-header: 0 2px 12px -4px rgba(42, 29, 31, 0.08);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    line-height: 1.65;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 1rem; /* Ensures >= 16px on mobile to prevent zoom and maintain readability */
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--color-maroon);
+    outline-offset: 2px;
+  }
+}
+
+.brand-wordmark {
+  font-family: var(--font-brand);
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.04em;
+}
+
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

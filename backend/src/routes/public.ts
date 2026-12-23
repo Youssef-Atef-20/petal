@@ -1,0 +1,475 @@
+import { Router, type Request, type Response } from 'express';
+import {
+  buildWhatsappSummaryUrl,
+  calculateOrderMoney,
+  generateOrderCode,
+  normalizeEgyptianPhone,
+  ORDER_STATUS_LABELS,
+} from '../domain/orders.js';
+import { orderCreateLimiter, trackLimiter } from '../middleware/auth.js';
+import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js';
+import { CustomRequest, Order } from '../models/orders.js';
+import {
+  createSignedUploadParams,
+  isCloudinaryConfigured,
+  validateUploadMeta,
+} from '../services/cloudinary.js';
+import {
+  createCustomRequestSchema,
+  createOrderSchema,
+  signUploadSchema,
+  trackOrderSchema,
+} from '../validation/schemas.js';
+
+export const publicRouter = Router();
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function firstZodMessage(error: { issues: Array<{ message: string }> }): string {
+  return error.issues[0]?.message ?? 'البيانات المدخلة غير صالحة.';
+}
+
+async function getOrCreateSettings() {
+  let settings = await Settings.findOne({ key: 'default' }).lean();
+  if (!settings) {
+    settings = await Settings.create({ key: 'default' });
+  }
+  return settings;
+}
+
+publicRouter.get('/categories', async (_req: Request, res: Response) => {
+  const categories = await Category.find({ active: true })
+    .sort({ sortOrder: 1, name: 1 })
+    .select('name slug line description sortOrder')
+    .lean();
+  res.json({ categories });
+});
+
+publicRouter.get('/products', async (req: Request, res: Response) => {
+  const line = typeof req.query.line === 'string' ? req.query.line : undefined;
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+  const sortParam = typeof req.query.sort === 'string' ? req.query.sort : 'sort';
+
+  const filter: Record<string, unknown> = { active: true };
+  if (line === 'accessory' || line === 'mug') {
+    filter.line = line;
+  }
+  if (q) {
+    const safe = escapeRegex(q);
+    filter.$or = [
+      { name: { $regex: safe, $options: 'i' } },
+      { shortDescription: { $regex: safe, $options: 'i' } },
+      { description: { $regex: safe, $options: 'i' } },
+    ];
+  }
+
+  let sort: Record<string, 1 | -1> = { sortOrder: 1, createdAt: -1 };
+  if (sortParam === 'price_asc') sort = { basePrice: 1 };
+  if (sortParam === 'price_desc') sort = { basePrice: -1 };
+  if (sortParam === 'newest') sort = { createdAt: -1 };
+
+  const products = await Product.find(filter)
+    .populate('category', 'name slug line')
+    .sort(sort)
+    .lean();
+
+  res.json({ products });
+});
+
+publicRouter.get('/products/:slug', async (req: Request, res: Response) => {
+  const slug = String(req.params.slug ?? '').trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(slug)) {
+    res.status(400).json({ error: 'INVALID_SLUG', message: 'رابط المنتج غير صالح.' });
+    return;
+  }
+
+  const product = await Product.findOne({ slug, active: true })
+    .populate('category', 'name slug line')
+    .lean();
+
+  if (!product) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'المنتج غير موجود أو غير متاح حاليًا.' });
+    return;
+  }
+
+  res.json({ product });
+});
+
+publicRouter.get('/delivery-zones', async (_req: Request, res: Response) => {
+  const zones = await DeliveryZone.find({ active: true })
+    .sort({ sortOrder: 1, name: 1 })
+    .select('name fee')
+    .lean();
+  res.json({ zones });
+});
+
+publicRouter.get('/settings', async (_req: Request, res: Response) => {
+  const settings = await getOrCreateSettings();
+  res.json({
+    settings: {
+      storeOpen: settings.storeOpen,
+      giftWrappingFee: settings.giftWrappingFee,
+      whatsappNumber: settings.whatsappNumber,
+      facebookUrl: settings.facebookUrl,
+      announcementText: settings.announcementText,
+      policyVersion: settings.policyVersion,
+      instapayDetails: settings.instapayDetails,
+      hasInstapayDetails: Boolean(settings.instapayDetails),
+    },
+  });
+});
+
+publicRouter.post('/orders', orderCreateLimiter, async (req: Request, res: Response) => {
+  const idempotencyKey = req.header('Idempotency-Key')?.trim();
+  if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120) {
+    res.status(400).json({
+      error: 'IDEMPOTENCY_KEY_REQUIRED',
+      message: 'مفتاح منع التكرار مطلوب لإرسال الطلب.',
+    });
+    return;
+  }
+
+  // Return existing order cleanly on retry (idempotent)
+  const existing = await Order.findOne({ idempotencyKey }).lean();
+  if (existing) {
+    const settings = await getOrCreateSettings();
+    res.status(200).json({
+      reused: true,
+      order: {
+        orderCode: existing.orderCode,
+        status: existing.status,
+        statusLabel: ORDER_STATUS_LABELS[existing.status],
+        zoneName: existing.zoneSnapshot.name,
+        subtotal: existing.subtotal,
+        giftWrapFee: existing.giftWrapFee,
+        deliveryFee: existing.deliveryFee,
+        total: existing.total,
+        depositDue: existing.depositDue,
+        remainder: existing.remainder,
+        instapayDetails: settings.instapayDetails,
+      },
+      whatsappUrl: buildWhatsappSummaryUrl({
+        whatsappNumber: settings.whatsappNumber,
+        orderCode: existing.orderCode,
+        zoneName: existing.zoneSnapshot.name,
+        total: existing.total,
+        depositDue: existing.depositDue,
+      }),
+    });
+    return;
+  }
+
+  const parsed = createOrderSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: firstZodMessage(parsed.error),
+    });
+    return;
+  }
+
+  const data = parsed.data;
+  const settings = await getOrCreateSettings();
+
+  if (!settings.storeOpen) {
+    res.status(409).json({
+      error: 'STORE_PAUSED',
+      message: 'استقبال الطلبات الجديدة متوقف مؤقتًا الآن. يمكنك التواصل معنا عبر واتساب للاستفسار.',
+    });
+    return;
+  }
+
+  // Weekly capacity check (active non-cancelled orders in last 7 days)
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const activeOrdersCount = await Order.countDocuments({
+    status: { $ne: 'cancelled' },
+    createdAt: { $gte: sevenDaysAgo },
+  });
+
+  if (settings.weeklyCapacity > 0 && activeOrdersCount >= settings.weeklyCapacity) {
+    res.status(409).json({
+      error: 'CAPACITY_FULL',
+      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظًا على الجودة. من فضلك حاولي لاحقًا أو راسلينا على واتساب.',
+    });
+    return;
+  }
+
+  const zone = await DeliveryZone.findOne({ _id: data.zoneId, active: true }).lean();
+  if (!zone) {
+    res.status(400).json({
+      error: 'ZONE_UNAVAILABLE',
+      message: 'منطقة التوصيل غير مفعّلة حاليًا داخل المنصورة.',
+    });
+    return;
+  }
+
+  const productIds = data.items.map((item) => item.productId);
+  const dbProducts = await Product.find({ _id: { $in: productIds }, active: true }).lean();
+  const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
+
+  const itemSnapshots = [];
+  for (const reqItem of data.items) {
+    const product = productMap.get(reqItem.productId);
+    if (!product) {
+      res.status(400).json({
+        error: 'PRODUCT_UNAVAILABLE',
+        message: 'أحد المنتجات في السلة غير متاح حاليًا، من فضلك حدّثي السلة.',
+      });
+      return;
+    }
+
+    let deltaTotal = 0;
+    const selectedMods = [];
+
+    for (const mod of product.modifications) {
+      if (mod.type === 'select') {
+        const chosenId = reqItem.selectedChoices[mod.id];
+        const choice = mod.choices.find((c) => c.id === chosenId);
+        if (!choice) {
+          if (mod.required) {
+            res.status(400).json({
+              error: 'MODIFICATION_REQUIRED',
+              message: `من فضلك اختاري "${mod.name}" للمنتج "${product.name}".`,
+            });
+            return;
+          }
+          continue;
+        }
+        deltaTotal += choice.priceDelta;
+        selectedMods.push({
+          groupId: mod.id,
+          groupName: mod.name,
+          valueLabel: choice.label,
+          priceDelta: choice.priceDelta,
+        });
+      } else if (mod.type === 'text') {
+        const textValue = (reqItem.textInputs[mod.id] ?? '').trim();
+        if (mod.required && !textValue) {
+          res.status(400).json({
+            error: 'MODIFICATION_REQUIRED',
+            message: `من فضلك أدخلي "${mod.name}" للمنتج "${product.name}".`,
+          });
+          return;
+        }
+        if (textValue) {
+          const maxLen = mod.maxLength ?? 40;
+          if (textValue.length > maxLen) {
+            res.status(400).json({
+              error: 'MODIFICATION_TOO_LONG',
+              message: `النص في "${mod.name}" طويل جدًا للمنتج "${product.name}".`,
+            });
+            return;
+          }
+          selectedMods.push({
+            groupId: mod.id,
+            groupName: mod.name,
+            valueLabel: textValue,
+            priceDelta: 0,
+          });
+        }
+      }
+    }
+
+    const unitPrice = product.basePrice + deltaTotal;
+    itemSnapshots.push({
+      productId: product._id,
+      productName: product.name,
+      productSlug: product.slug,
+      image: product.images[0]?.url ?? '',
+      quantity: reqItem.quantity,
+      baseUnitPrice: product.basePrice,
+      unitPrice,
+      modifications: selectedMods,
+    });
+  }
+
+  const money = calculateOrderMoney({
+    items: itemSnapshots.map((i) => ({ unitPrice: i.unitPrice, quantity: i.quantity })),
+    giftWrapping: data.giftWrapping,
+    giftWrappingFee: settings.giftWrappingFee,
+    deliveryFee: zone.fee,
+  });
+
+  const normalizedMobile = normalizeEgyptianPhone(data.mobile);
+  const now = new Date();
+  let orderCode = generateOrderCode();
+  // Guard rare collision
+  for (let i = 0; i < 3; i++) {
+    const taken = await Order.exists({ orderCode });
+    if (!taken) break;
+    orderCode = generateOrderCode();
+  }
+
+  const created = await Order.create({
+    orderCode,
+    idempotencyKey,
+    customerName: data.customerName,
+    mobile: normalizedMobile,
+    zoneSnapshot: {
+      zoneId: zone._id,
+      name: zone.name,
+      fee: zone.fee,
+    },
+    address: data.address,
+    notes: data.notes,
+    items: itemSnapshots,
+    giftWrapping: data.giftWrapping,
+    giftWrapFee: money.giftWrapFee,
+    giftMessage: data.giftMessage,
+    subtotal: money.subtotal,
+    deliveryFee: money.deliveryFee,
+    total: money.total,
+    depositDue: money.depositDue,
+    depositPaid: 0,
+    remainder: money.total,
+    status: 'pending_confirmation',
+    productionStartedAt: null,
+    policyVersion: settings.policyVersion,
+    policyAcceptedAt: now,
+    statusHistory: [
+      {
+        status: 'pending_confirmation',
+        at: now,
+        by: 'customer',
+        note: 'تم تسجيل الطلب من المتجر.',
+      },
+    ],
+  });
+
+  res.status(201).json({
+    reused: false,
+    order: {
+      orderCode: created.orderCode,
+      status: created.status,
+      statusLabel: ORDER_STATUS_LABELS[created.status],
+      zoneName: created.zoneSnapshot.name,
+      subtotal: created.subtotal,
+      giftWrapFee: created.giftWrapFee,
+      deliveryFee: created.deliveryFee,
+      total: created.total,
+      depositDue: created.depositDue,
+      remainder: created.remainder,
+      instapayDetails: settings.instapayDetails,
+    },
+    whatsappUrl: buildWhatsappSummaryUrl({
+      whatsappNumber: settings.whatsappNumber,
+      orderCode: created.orderCode,
+      zoneName: created.zoneSnapshot.name,
+      total: created.total,
+      depositDue: created.depositDue,
+    }),
+  });
+});
+
+publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Response) => {
+  const parsed = trackOrderSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: firstZodMessage(parsed.error),
+    });
+    return;
+  }
+
+  const normalizedCode = parsed.data.orderCode.trim().toUpperCase();
+  const normalizedMobile = normalizeEgyptianPhone(parsed.data.mobile);
+
+  const order = await Order.findOne({ orderCode: normalizedCode, mobile: normalizedMobile })
+    .select(
+      'orderCode status zoneSnapshot.name subtotal giftWrapFee deliveryFee total depositDue depositPaid remainder productionStartedAt statusHistory items.productName items.quantity createdAt',
+    )
+    .lean();
+
+  // Always generic message to avoid revealing whether an order code exists
+  if (!order) {
+    res.status(404).json({
+      error: 'ORDER_NOT_FOUND',
+      message: 'لم نتمكن من العثور على طلب مطابق للبيانات المدخلة. تأكدي من رقم الطلب ورقم الموبايل.',
+    });
+    return;
+  }
+
+  res.json({
+    order: {
+      orderCode: order.orderCode,
+      status: order.status,
+      statusLabel: ORDER_STATUS_LABELS[order.status],
+      zoneName: order.zoneSnapshot.name,
+      items: order.items.map((item) => ({
+        productName: item.productName,
+        quantity: item.quantity,
+      })),
+      subtotal: order.subtotal,
+      giftWrapFee: order.giftWrapFee,
+      deliveryFee: order.deliveryFee,
+      total: order.total,
+      depositDue: order.depositDue,
+      depositPaid: order.depositPaid,
+      remainder: order.remainder,
+      productionStartedAt: order.productionStartedAt,
+      timeline: order.statusHistory.map((h) => ({
+        status: h.status,
+        label: ORDER_STATUS_LABELS[h.status],
+        at: h.at,
+      })),
+      createdAt: order.createdAt,
+    },
+  });
+});
+
+publicRouter.post('/custom-requests', orderCreateLimiter, async (req: Request, res: Response) => {
+  const parsed = createCustomRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: firstZodMessage(parsed.error),
+    });
+    return;
+  }
+
+  const created = await CustomRequest.create({
+    customerName: parsed.data.customerName,
+    mobile: normalizeEgyptianPhone(parsed.data.mobile),
+    description: parsed.data.description,
+    referenceImageIds: parsed.data.referenceImageIds,
+    status: 'new',
+  });
+
+  res.status(201).json({
+    request: {
+      id: String(created._id),
+      status: created.status,
+      message: 'تم استلام طلب التصميم الخاص بنجاح، وسنتواصل معك بعد مراجعته وتحديد السعر والمدة.',
+    },
+  });
+});
+
+publicRouter.post('/uploads/custom-reference', orderCreateLimiter, (req: Request, res: Response) => {
+  if (!isCloudinaryConfigured()) {
+    res.status(503).json({
+      error: 'UPLOAD_NOT_CONFIGURED',
+      message: 'خدمة رفع الصور غير مفعّلة حاليًا. يمكنك وصف الفكرة أو إرسال الصورة عبر واتساب.',
+    });
+    return;
+  }
+
+  const parsed = signUploadSchema.safeParse({
+    ...req.body,
+    purpose: 'custom_reference',
+  });
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+    return;
+  }
+
+  const metaCheck = validateUploadMeta(parsed.data);
+  if (!metaCheck.ok) {
+    res.status(400).json({ error: 'INVALID_UPLOAD', message: metaCheck.message });
+    return;
+  }
+
+  const signed = createSignedUploadParams('custom_reference');
+  res.json({ upload: signed });
+});

@@ -1,0 +1,212 @@
+import { CheckCircle2, ImagePlus, Sparkles } from 'lucide-react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { ApiError, apiFetch, uploadToCloudinarySigned } from '../api/client';
+import { FormField } from '../components/FormField';
+import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
+
+export function CustomDesignPage() {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [idea, setIdea] = useState('');
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; idea?: string }>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setFileName(file ? file.name : null);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    const next: { name?: string; phone?: string; idea?: string } = {};
+    if (name.trim().length < 2) next.name = 'اكتبي اسمك من فضلك.';
+    if (!isValidEgyptianMobile(phone)) next.phone = 'أدخلي رقم موبايل مصري صحيح.';
+    if (idea.trim().length < 15) next.idea = 'وضّحي الفكرة أو التخصيص المطلوب (١٥ حرفًا على الأقل).';
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      const referenceImageIds: string[] = [];
+      const fileInput = document.getElementById('custom-ref-image') as HTMLInputElement | null;
+      const selectedFile = fileInput?.files?.[0];
+      if (selectedFile) {
+        try {
+          const uploaded = await uploadToCloudinarySigned(
+            selectedFile,
+            '/api/uploads/custom-reference',
+            'custom_reference',
+          );
+          referenceImageIds.push(uploaded.publicId);
+        } catch (uploadErr) {
+          // If Cloudinary isn't configured yet, let the user know clearly instead of silently dropping
+          if (uploadErr instanceof ApiError && uploadErr.code === 'UPLOAD_NOT_CONFIGURED') {
+            setSubmitError(uploadErr.message);
+            setSubmitting(false);
+            return;
+          }
+          throw uploadErr;
+        }
+      }
+
+      await apiFetch('/api/custom-requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          customerName: name.trim(),
+          mobile: phone.trim(),
+          description: idea.trim(),
+          referenceImageIds,
+        }),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof ApiError
+          ? err.message
+          : 'تعذّر إرسال الطلب الآن، حاولي مرة أخرى أو تواصلي معنا عبر واتساب.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (submitted) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
+        <div className="space-y-4 rounded-[20px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-bg text-success">
+            <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-ink">تم استلام فكرتك بنجاح</h1>
+          <p className="text-sm leading-relaxed text-muted sm:text-base">
+            طلبات التخصيص الكامل لا تُسعّر أو تُؤكد تلقائيًا. سنراجع فكرتك ونتواصل معك عبر واتساب
+            لتوضيح إمكانية التنفيذ والسعر والمدة قبل طلب أي عربون.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSubmitted(false);
+              setIdea('');
+              setFileName(null);
+            }}
+            className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white"
+          >
+            إرسال فكرة أخرى
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 space-y-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-blush bg-surface-blush px-3 py-1 text-xs font-semibold text-maroon">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>تخصيص كامل • يُسعّر حالة بحالة</span>
+        </span>
+        <h1 className="text-3xl font-extrabold text-ink">طلب تصميم خاص</h1>
+        <p className="text-sm leading-relaxed text-muted sm:text-base">
+          لديكِ فكرة أو صورة مرجعية لاكسسوار أو مج مختلف؟ شاركي التفاصيل وسنراجعها معكِ قبل تحديد
+          السعر ومدة التنفيذ.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-4 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+      >
+        <FormField id="custom-name" label="الاسم" required error={errors.name}>
+          <input
+            id="custom-name"
+            type="text"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
+            }}
+            placeholder="مثال: هدى حسن"
+            className={fieldInputClass(Boolean(errors.name))}
+          />
+        </FormField>
+
+        <FormField id="custom-phone" label="رقم الموبايل (يفضّل عليه واتساب)" required error={errors.phone}>
+          <input
+            id="custom-phone"
+            type="tel"
+            dir="ltr"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
+            }}
+            placeholder="أدخلي رقم الموبايل"
+            className={`${fieldInputClass(Boolean(errors.phone))} text-start`}
+          />
+        </FormField>
+
+        <FormField id="custom-idea" label="وصف الفكرة أو التصميم المطلوب" required error={errors.idea}>
+          <textarea
+            id="custom-idea"
+            rows={4}
+            value={idea}
+            onChange={(e) => {
+              setIdea(e.target.value);
+              if (errors.idea) setErrors((p) => ({ ...p, idea: undefined }));
+            }}
+            placeholder="اذكري نوع القطعة، الألوان المفضلة، المقاس، أو المناسبة..."
+            className={fieldInputClass(Boolean(errors.idea))}
+          />
+        </FormField>
+
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-ink">صورة مرجعية (اختياري)</p>
+          <input
+            id="custom-ref-image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFile}
+            className="sr-only"
+          />
+          <label
+            htmlFor="custom-ref-image"
+            className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-border-strong bg-cream px-4 py-4 text-center text-sm text-muted transition-colors hover:border-maroon hover:bg-surface-blush/50"
+          >
+            <ImagePlus className="h-6 w-6 text-maroon" aria-hidden="true" />
+            <span className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-maroon bg-surface px-4 font-bold text-maroon">
+              {fileName ? 'تغيير الصورة المختارة' : 'اختاري صورة مرجعية'}
+            </span>
+            {fileName && (
+              <span className="max-w-full truncate text-xs font-medium text-ink">
+                تم اختيار: {fileName}
+              </span>
+            )}
+            <span className="text-xs">تُحفظ الصور المرجعية بشكل خاص للإدارة فقط.</span>
+          </label>
+        </div>
+
+        {submitError && (
+          <p
+            role="alert"
+            className="rounded-[14px] border border-danger/25 bg-danger-bg px-4 py-3 text-sm font-medium text-danger"
+          >
+            {submitError}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
+        >
+          {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب التصميم الخاص'}
+        </button>
+      </form>
+    </div>
+  );
+}
