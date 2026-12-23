@@ -24,7 +24,7 @@ export function AdminOrderDetailPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل تفاصيل الطلب.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل تفاصيل الطلب.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,7 +50,7 @@ export function AdminOrderDetailPage() {
       setOrder(res.order);
       setActionMsg(successText);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحديث حالة الطلب.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تحديث حالة الطلب.');
     } finally {
       setBusy(false);
     }
@@ -79,14 +79,14 @@ export function AdminOrderDetailPage() {
       setOrder(res.order);
       setActionMsg('تم تسجيل استلام العربون وتحديث حالة الطلب.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تسجيل العربون.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تسجيل العربون.');
     } finally {
       setBusy(false);
     }
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-sm text-muted">جارٍ تحميل الطلب...</div>;
+    return <div className="p-8 text-center text-sm text-muted">جار تحميل الطلب...</div>;
   }
 
   if (!order) {
@@ -158,7 +158,7 @@ export function AdminOrderDetailPage() {
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <section className="space-y-2 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-bold text-ink">بيانات العميلة والتوصيل</h2>
+            <h2 className="text-base font-bold text-ink">بيانات الطلب والتوصيل</h2>
             <p className="text-sm text-ink">الاسم: {order.customerName}</p>
             <p className="text-sm text-ink">
               الهاتف: <span dir="ltr">{order.mobile}</span>
@@ -238,7 +238,7 @@ export function AdminOrderDetailPage() {
                   </button>
                 )}
                 <p className="text-xs text-muted">
-                  لبدء التنفيذ: أكّدي الطلب وسجّلي استلام العربون أولًا.
+                  لبدء التنفيذ: يرجى تأكيد الطلب وتسجيل استلام العربون أولا.
                 </p>
               </>
             )}
@@ -268,7 +268,7 @@ export function AdminOrderDetailPage() {
                     <span>تأكيد العربون</span>
                   </button>
                 )}
-                <p className="text-xs text-muted">سجّلي استلام العربون أولًا قبل بدء التنفيذ.</p>
+                <p className="text-xs text-muted">يرجى تسجيل استلام العربون أولا قبل بدء التنفيذ.</p>
               </>
             )}
 
@@ -329,14 +329,14 @@ export function AdminOrderDetailPage() {
                   }
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-bold text-ink disabled:opacity-50"
                 >
-                  <span>تعذّر التسليم (إرجاع لجاهز)</span>
+                  <span>تعذر التسليم (إرجاع لجاهز)</span>
                 </button>
               </>
             )}
 
             {order.status === 'delivered' && (
               <p className="rounded-[12px] bg-success-bg p-3 text-sm font-semibold text-success">
-                تم تسليم هذا الطلب للعميلة بنجاح.
+                تم تسليم هذا الطلب للعميل بنجاح.
               </p>
             )}
 
@@ -361,7 +361,7 @@ export function AdminOrderDetailPage() {
                 <p className="mt-1.5 text-xs text-muted">
                   {order.productionStartedAt
                     ? 'تنبيه: بدأ التنفيذ بالفعل، لذا العربون غير قابل للاسترداد.'
-                    : 'الإلغاء قبل بدء التنفيذ يتيح استرداد العربون كاملًا.'}
+                    : 'الإلغاء قبل بدء التنفيذ يتيح استرداد العربون كاملا.'}
                 </p>
               </div>
             )}

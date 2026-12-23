@@ -8,7 +8,7 @@ async function main() {
   const uri = process.env.MONGODB_URI;
   const username = process.env.ADMIN_USERNAME?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  const name = process.env.ADMIN_NAME?.trim() || 'المشغّلة';
+  const name = process.env.ADMIN_NAME?.trim() || 'الإدارة';
   const rawMobile = process.env.ADMIN_MOBILE?.trim();
   const mobile = rawMobile && isValidEgyptianMobile(rawMobile)
     ? normalizeEgyptianPhone(rawMobile)

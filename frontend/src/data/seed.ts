@@ -77,7 +77,7 @@ export const STORE_CONFIG = {
   facebookUrl: 'https://www.facebook.com/',
   policyVersion: 'v0.3-draft',
   seedNotice:
-    'تنبيه: الأسعار ومناطق التوصيل ورسومها ومدد التنفيذ المعروضة هي بيانات تجريبية قابلة للتعديل لاحقًا من لوحة الإدارة وليست نهائية.',
+    'تنبيه: الأسعار ومناطق التوصيل ورسومها ومدد التنفيذ المعروضة هي بيانات تجريبية قابلة للتعديل لاحقا من لوحة الإدارة وليست نهائية.',
 };
 
 export const DELIVERY_ZONES: DeliveryZone[] = [
@@ -94,9 +94,9 @@ export const SEED_PRODUCTS: Product[] = [
     id: 'p-pearl-bracelet',
     slug: 'pearl-blush-bracelet',
     name: 'إسورة لؤلؤ وكريستال وردي',
-    shortDescription: 'تصميم رقيق مشغول يدويًا بحبات اللؤلؤ ولمسات كريستال هادئة.',
+    shortDescription: 'تصميم رقيق مشغول يدويا بحبات اللؤلؤ ولمسات كريستال هادئة.',
     description:
-      'إسورة يدوية خفيفة تناسب الاستخدام اليومي والمناسبات الرقيقة. تُصنع كل قطعة عند الطلب بعناية، وقد تظهر فروق طفيفة طبيعية تميّز العمل اليدوي.',
+      'إسورة يدوية خفيفة تناسب الاستخدام اليومي والمناسبات الرقيقة. تصنع كل قطعة عند الطلب بعناية، وقد تظهر فروق طفيفة طبيعية تميز العمل اليدوي.',
     line: 'accessory',
     categoryName: 'اكسسوارات يدوية',
     basePrice: 185,
@@ -113,7 +113,7 @@ export const SEED_PRODUCTS: Product[] = [
         choices: [
           { id: 'blush', label: 'وردي هادئ', priceDelta: 0 },
           { id: 'pearl', label: 'أبيض لؤلؤي', priceDelta: 0 },
-          { id: 'maroon', label: 'عنّابي داكن', priceDelta: 15 },
+          { id: 'maroon', label: 'عنابي داكن', priceDelta: 15 },
         ],
       },
       {
@@ -133,9 +133,9 @@ export const SEED_PRODUCTS: Product[] = [
     id: 'p-velvet-clips',
     slug: 'maroon-velvet-pearl-clips',
     name: 'مشابك شعر مخمل ولؤلؤ',
-    shortDescription: 'طقم من قطعتين بمخمل عنّابي وحبات لؤلؤ مثبتة يدويًا.',
+    shortDescription: 'طقم من قطعتين بمخمل عنابي وحبات لؤلؤ مثبتة يدويا.',
     description:
-      'مشابك شعر أنيقة تضيف لمسة ناعمة لإطلالتك أو كهدية لصديقتك. تُجهز بعد تأكيد الطلب وتُلف داخل علبة أنيقة.',
+      'مشابك شعر أنيقة تضيف لمسة ناعمة للإطلالة أو كهدية أنيقة. تجهز بعد تأكيد الطلب وتلف داخل علبة أنيقة.',
     line: 'accessory',
     categoryName: 'اكسسوارات يدوية',
     basePrice: 145,
@@ -150,7 +150,7 @@ export const SEED_PRODUCTS: Product[] = [
         required: true,
         type: 'select',
         choices: [
-          { id: 'maroon', label: 'عنّابي Petal', priceDelta: 0 },
+          { id: 'maroon', label: 'عنابي Petal', priceDelta: 0 },
           { id: 'cream', label: 'كريمي دافئ', priceDelta: 0 },
           { id: 'dusty', label: 'وردي مطفي', priceDelta: 0 },
         ],
@@ -197,9 +197,9 @@ export const SEED_PRODUCTS: Product[] = [
     id: 'p-rhinestone-mug-blush',
     slug: 'blush-rhinestone-mug',
     name: 'مج استراس وردي وشامبين',
-    shortDescription: 'مج سيراميك مزين يدويًا بفصوص استراس لامعة مناسبة للهدايا.',
+    shortDescription: 'مج سيراميك مزين يدويا بفصوص استراس لامعة مناسبة للهدايا.',
     description:
-      'مج قهوة مزين يدويًا بفصوص استراس بدرجات الوردي والشامبين. خط إضافي مناسب مع اكسسواراتك لتكوين هدية مميزة داخل تغليف محكم.',
+      'مج قهوة مزين يدويا بفصوص استراس بدرجات الوردي والشامبين. خط إضافي مناسب مع اكسسواراتك لتكوين هدية مميزة داخل تغليف محكم.',
     line: 'mug',
     categoryName: 'مجات استراس',
     basePrice: 320,
@@ -216,7 +216,7 @@ export const SEED_PRODUCTS: Product[] = [
         choices: [
           { id: 'blush-champagne', label: 'وردي وشامبين', priceDelta: 0 },
           { id: 'silver', label: 'فضي كلاسيكي', priceDelta: 0 },
-          { id: 'maroon-mix', label: 'عنّابي ووردي', priceDelta: 25 },
+          { id: 'maroon-mix', label: 'عنابي ووردي', priceDelta: 25 },
         ],
       },
       {
@@ -249,7 +249,7 @@ export const SEED_PRODUCTS: Product[] = [
         required: true,
         type: 'select',
         choices: [
-          { id: 'classic', label: 'عنّابي ولؤلؤي', priceDelta: 0 },
+          { id: 'classic', label: 'عنابي ولؤلؤي', priceDelta: 0 },
           { id: 'soft', label: 'وردي وكريمي', priceDelta: 0 },
         ],
       },
@@ -261,7 +261,7 @@ export const SEED_PRODUCTS: Product[] = [
     name: 'مج استراس بتفاصيل لؤلؤية',
     shortDescription: 'مج سيراميك بلمسة استراس هادئة وتفاصيل مناسبة للاستخدام اللطيف.',
     description:
-      'يُنفذ يدويًا بعد تأكيد الطلب، ويُنصح بغسله يدويًا برفق للحفاظ على لمعان الفصوص. يُغلّف بحماية إضافية للتوصيل داخل المنصورة.',
+      'ينفذ يدويا بعد تأكيد الطلب، وينصح بغسله يدويا برفق للحفاظ على لمعان الفصوص. يغلف بحماية إضافية للتوصيل داخل المنصورة.',
     line: 'mug',
     categoryName: 'مجات استراس',
     basePrice: 340,

@@ -40,7 +40,7 @@ async function main() {
         name: 'اكسسوارات يدوية',
         slug: 'accessories',
         line: 'accessory',
-        description: 'الخط الأساسي: أساور، مشابك شعر، وعقود تُصنع عند الطلب.',
+        description: 'الخط الأساسي: أساور، مشابك شعر، وعقود تصنع عند الطلب.',
         active: true,
         sortOrder: 1,
       },
@@ -55,7 +55,7 @@ async function main() {
         name: 'مجات استراس',
         slug: 'rhinestone-mugs',
         line: 'mug',
-        description: 'خط الهدايا الإضافي: مجات سيراميك مزينة بالاستراس يدويًا.',
+        description: 'خط الهدايا الإضافي: مجات سيراميك مزينة بالاستراس يدويا.',
         active: true,
         sortOrder: 2,
       },
@@ -82,9 +82,9 @@ async function main() {
       slug: 'pearl-blush-bracelet',
       category: accCat._id,
       line: 'accessory',
-      shortDescription: 'تصميم رقيق مشغول يدويًا بحبات اللؤلؤ ولمسات كريستال هادئة.',
+      shortDescription: 'تصميم رقيق مشغول يدويا بحبات اللؤلؤ ولمسات كريستال هادئة.',
       description:
-        'إسورة يدوية خفيفة تناسب الاستخدام اليومي والمناسبات الرقيقة. تُصنع كل قطعة عند الطلب بعناية، وقد تظهر فروق طفيفة طبيعية تميّز العمل اليدوي.',
+        'إسورة يدوية خفيفة تناسب الاستخدام اليومي والمناسبات الرقيقة. تصنع كل قطعة عند الطلب بعناية، وقد تظهر فروق طفيفة طبيعية تميز العمل اليدوي.',
       basePrice: 185,
       badge: 'صنع عند الطلب',
       images: [
@@ -99,7 +99,7 @@ async function main() {
           choices: [
             { id: 'blush', label: 'وردي هادئ', priceDelta: 0 },
             { id: 'pearl', label: 'أبيض لؤلؤي', priceDelta: 0 },
-            { id: 'maroon', label: 'عنّابي داكن', priceDelta: 15 },
+            { id: 'maroon', label: 'عنابي داكن', priceDelta: 15 },
           ],
         },
         {
@@ -124,8 +124,8 @@ async function main() {
       slug: 'maroon-velvet-pearl-clips',
       category: accCat._id,
       line: 'accessory',
-      shortDescription: 'طقم من قطعتين بمخمل عنّابي وحبات لؤلؤ مثبتة يدويًا.',
-      description: 'مشابك شعر أنيقة تضيف لمسة ناعمة لإطلالتك أو كهدية لصديقتك.',
+      shortDescription: 'طقم من قطعتين بمخمل عنابي وحبات لؤلؤ مثبتة يدويا.',
+      description: 'مشابك شعر أنيقة تضيف لمسة ناعمة كإضافة مميزة للإطلالة أو كهدية أنيقة.',
       basePrice: 145,
       badge: 'طقم قطعتين',
       images: [
@@ -138,7 +138,7 @@ async function main() {
           type: 'select',
           required: true,
           choices: [
-            { id: 'maroon', label: 'عنّابي Petal', priceDelta: 0 },
+            { id: 'maroon', label: 'عنابي Petal', priceDelta: 0 },
             { id: 'cream', label: 'كريمي دافئ', priceDelta: 0 },
             { id: 'dusty', label: 'وردي مطفي', priceDelta: 0 },
           ],
@@ -193,8 +193,8 @@ async function main() {
       slug: 'blush-rhinestone-mug',
       category: mugCat._id,
       line: 'mug',
-      shortDescription: 'مج سيراميك مزين يدويًا بفصوص استراس لامعة مناسبة للهدايا.',
-      description: 'مج قهوة مزين يدويًا بفصوص استراس بدرجات الوردي والشامبين.',
+      shortDescription: 'مج سيراميك مزين يدويا بفصوص استراس لامعة مناسبة للهدايا.',
+      description: 'مج قهوة مزين يدويا بفصوص استراس بدرجات الوردي والشامبين.',
       basePrice: 320,
       badge: 'خط الهدايا',
       images: [
@@ -209,7 +209,7 @@ async function main() {
           choices: [
             { id: 'blush-champagne', label: 'وردي وشامبين', priceDelta: 0 },
             { id: 'silver', label: 'فضي كلاسيكي', priceDelta: 0 },
-            { id: 'maroon-mix', label: 'عنّابي ووردي', priceDelta: 25 },
+            { id: 'maroon-mix', label: 'عنابي ووردي', priceDelta: 25 },
           ],
         },
         {

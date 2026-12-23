@@ -89,7 +89,7 @@ function loadCartState(): CartState {
           ? parsed.giftMessage.slice(0, MAX_GIFT_MESSAGE_LENGTH)
           : '',
       migratedNotice: hadInvalidItems
-        ? 'تم تحديث السلة وإزالة عناصر قديمة غير متوافقة مع الكتالوج الحالي؛ من فضلك أضيفي المنتجات من المتجر.'
+        ? 'تم تحديث السلة وإزالة عناصر قديمة غير متوافقة مع الكتالوج الحالي؛ يرجى إضافة المنتجات من المتجر.'
         : null,
     };
   } catch {

@@ -94,7 +94,7 @@ export function CheckoutPage() {
         setInitError(
           err instanceof ApiError
             ? err.message
-            : 'تعذّر تحميل مناطق التوصيل وإعدادات المتجر. حاول تحديث الصفحة.',
+            : 'تعذر تحميل مناطق التوصيل وإعدادات المتجر. حاول تحديث الصفحة.',
         );
       })
       .finally(() => {
@@ -113,12 +113,12 @@ export function CheckoutPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center sm:px-6">
         <h1 className="text-2xl font-extrabold text-ink">لا توجد منتجات لإتمام الطلب</h1>
-        <p className="mt-2 text-base text-muted">أضيفي منتجًا واحدًا على الأقل إلى السلة أولًا.</p>
+        <p className="mt-2 text-base text-muted">يرجى إضافة منتج واحد على الأقل إلى السلة أولا.</p>
         <Link
           to="/shop"
           className="mt-5 inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white"
         >
-          تصفحي المتجر
+          تصفح المتجر
         </Link>
       </div>
     );
@@ -126,13 +126,13 @@ export function CheckoutPage() {
 
   const validate = (): CheckoutErrors => {
     const next: CheckoutErrors = {};
-    if (name.trim().length < 2) next.name = 'من فضلك اكتبي اسمك بالكامل.';
+    if (name.trim().length < 2) next.name = 'يرجى كتابة الاسم بالكامل.';
     if (!isValidEgyptianMobile(phone)) {
-      next.phone = 'أدخلي رقم موبايل مصري صحيح (مثال: 01012345678).';
+      next.phone = 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).';
     }
-    if (!selectedZone) next.zoneId = 'اختاري منطقة التوصيل داخل المنصورة.';
+    if (!selectedZone) next.zoneId = 'يرجى اختيار منطقة التوصيل داخل المنصورة.';
     if (address.trim().length < 8) {
-      next.address = 'اكتبي العنوان بالتفصيل (الشارع، رقم العمارة، الدور أو الشقة).';
+      next.address = 'يرجى كتابة العنوان بالتفصيل (الشارع، رقم العمارة، الدور أو الشقة).';
     }
     if (!acceptedPolicy) {
       next.acceptedPolicy = 'يجب الموافقة على سياسات العربون والإلغاء والعيوب قبل إرسال الطلب.';
@@ -201,7 +201,7 @@ export function CheckoutPage() {
       setSubmitError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر إرسال الطلب الآن. بياناتك ما زالت محفوظة، حاول مرة أخرى.',
+          : 'تعذر إرسال الطلب الآن. البيانات ما زالت محفوظة، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);
@@ -213,7 +213,7 @@ export function CheckoutPage() {
       <div className="mb-6 space-y-1">
         <h1 className="text-3xl font-extrabold text-ink">إتمام الطلب</h1>
         <p className="text-sm text-muted sm:text-base">
-          طلب كضيف بدون إنشاء حساب • توصيل منزلي داخل {STORE_CONFIG.city}.
+          طلب سريع بدون إنشاء حساب • توصيل منزلي داخل {STORE_CONFIG.city}.
         </p>
       </div>
 
@@ -222,7 +222,7 @@ export function CheckoutPage() {
           role="alert"
           className="mb-5 rounded-[16px] border border-warning/30 bg-warning-bg p-4 text-sm font-medium text-warning"
         >
-          استقبال الطلبات الجديدة متوقف مؤقتًا الآن. يمكنك التواصل معنا عبر واتساب للاستفسار.
+          استقبال الطلبات الجديدة متوقف مؤقتا الآن. يمكن التواصل عبر واتساب للاستفسار.
         </div>
       )}
 
@@ -258,9 +258,9 @@ export function CheckoutPage() {
 
             <FormField
               id="checkout-phone"
-              label="رقم الموبايل (يفضّل عليه واتساب)"
+              label="رقم الموبايل (يفضل عليه واتساب)"
               required
-              helper="يُستخدم لتأكيد الطلب وتتبع حالته لاحقًا."
+              helper="يستخدم لتأكيد الطلب وتتبع حالته لاحقا."
               error={errors.phone}
             >
               <input
@@ -274,7 +274,7 @@ export function CheckoutPage() {
                   if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
                 }}
                 aria-invalid={Boolean(errors.phone)}
-                placeholder="أدخلي رقم الموبايل"
+                placeholder="رقم الموبايل"
                 className={`${fieldInputClass(Boolean(errors.phone))} text-start`}
               />
             </FormField>
@@ -297,7 +297,7 @@ export function CheckoutPage() {
                 className={fieldInputClass(Boolean(errors.zoneId))}
               >
                 <option value="">
-                  {loadingInit ? 'جارٍ تحميل المناطق...' : 'اختاري المنطقة...'}
+                  {loadingInit ? 'جار تحميل المناطق...' : 'اختيار المنطقة...'}
                 </option>
                 {zones.map((zone) => (
                   <option key={zone._id} value={zone._id}>
@@ -329,7 +329,7 @@ export function CheckoutPage() {
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="مثال: يفضّل الاتصال قبل التوصيل بنصف ساعة"
+                placeholder="مثال: يفضل الاتصال قبل التوصيل بنصف ساعة"
                 className={fieldInputClass(false)}
               />
             </FormField>
@@ -350,11 +350,11 @@ export function CheckoutPage() {
                 className="mt-1 h-5 w-5 shrink-0 accent-maroon"
               />
               <span className="text-sm leading-relaxed text-ink">
-                أوافق على{' '}
+                الموافقة على{' '}
                 <Link to="/policies" className="font-bold text-maroon underline">
                   سياسات الطلب
                 </Link>
-                : الصنع عند الطلب، عربون ٥٠٪ عبر إنستاباي قبل التنفيذ، استرداد العربون كاملًا قبل
+                : الصنع عند الطلب، عربون ٥٠٪ عبر إنستاباي قبل التنفيذ، استرداد العربون كاملا قبل
                 بدء التنفيذ فقط، وعدم الاسترجاع إلا عند عيب أو كسر أو منتج خاطئ.
               </span>
             </label>
@@ -391,11 +391,11 @@ export function CheckoutPage() {
               disabled={submitting || !storeOpen || loadingInit || Boolean(initError)}
               className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white transition-colors hover:bg-maroon-dark disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'جارٍ حفظ الطلب...' : 'تأكيد الطلب ومتابعة واتساب'}
+              {submitting ? 'جار حفظ الطلب...' : 'تأكيد الطلب ومتابعة واتساب'}
             </button>
 
             <p className="text-center text-xs leading-relaxed text-muted">
-              تُعاد جميع الأسعار والرسوم والعربون وحساب الطاقة الإنتاجية داخل الخادم لضمان الدقة.
+              تعاد جميع الأسعار والرسوم والعربون وحساب الطاقة الإنتاجية داخل الخادم لضمان الدقة.
             </p>
           </div>
         </div>

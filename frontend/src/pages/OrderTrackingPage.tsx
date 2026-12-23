@@ -37,10 +37,10 @@ export function OrderTrackingPage() {
 
     const nextErrors: { orderCode?: string; phone?: string } = {};
     if (orderCode.trim().length < 4) {
-      nextErrors.orderCode = 'أدخلي رقم الطلب الذي وصل لك بعد إرسال الطلب.';
+      nextErrors.orderCode = 'يرجى إدخال رقم الطلب الذي ظهر بعد إرسال الطلب.';
     }
     if (!isValidEgyptianMobile(phone)) {
-      nextErrors.phone = 'أدخلي رقم الموبايل المستخدم وقت الطلب.';
+      nextErrors.phone = 'يرجى إدخال رقم الموبايل المستخدم وقت الطلب.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -59,7 +59,7 @@ export function OrderTrackingPage() {
       setApiError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر البحث عن الطلب حاليًا، حاول مرة أخرى بعد قليل.',
+          : 'تعذر البحث عن الطلب حاليا، حاول مرة أخرى بعد قليل.',
       );
     } finally {
       setLoading(false);
@@ -74,7 +74,7 @@ export function OrderTrackingPage() {
         </div>
         <h1 className="text-3xl font-extrabold text-ink">تتبع الطلب</h1>
         <p className="text-sm text-muted sm:text-base">
-          تابعي حالة طلبك برقم الطلب ورقم الموبايل — بدون الحاجة لإنشاء حساب.
+          متابعة حالة الطلب برقم الطلب ورقم الموبايل دون الحاجة إلى إنشاء حساب.
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function OrderTrackingPage() {
               setOrderCode(e.target.value);
               if (errors.orderCode) setErrors((p) => ({ ...p, orderCode: undefined }));
             }}
-            placeholder="أدخلي رقم الطلب"
+            placeholder="رقم الطلب"
             className={`${fieldInputClass(Boolean(errors.orderCode))} text-start uppercase`}
           />
         </FormField>
@@ -107,7 +107,7 @@ export function OrderTrackingPage() {
               setPhone(e.target.value);
               if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
             }}
-            placeholder="أدخلي رقم الموبايل المستخدم في الطلب"
+            placeholder="رقم الموبايل المستخدم في الطلب"
             className={`${fieldInputClass(Boolean(errors.phone))} text-start`}
           />
         </FormField>
@@ -117,7 +117,7 @@ export function OrderTrackingPage() {
           disabled={loading}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
         >
-          {loading ? 'جارٍ البحث...' : 'عرض حالة الطلب'}
+          {loading ? 'جار البحث...' : 'عرض حالة الطلب'}
         </button>
       </form>
 
@@ -203,7 +203,7 @@ export function OrderTrackingPage() {
           )}
 
           <p className="text-xs text-muted">
-            حفاظًا على خصوصيتك لا يظهر العنوان الكامل في صفحة تتبع الطلب.
+            حفاظا على الخصوصية لا يظهر العنوان الكامل في صفحة تتبع الطلب.
           </p>
         </section>
       )}

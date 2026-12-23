@@ -23,7 +23,7 @@ export function HomePage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : 'تعذّر تحميل المنتجات الآن، حاول تحديث الصفحة.',
+            : 'تعذر تحميل المنتجات الآن، حاول تحديث الصفحة.',
         );
       })
       .finally(() => {
@@ -53,7 +53,7 @@ export function HomePage() {
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-muted">
-              اكسسوارات يدوية رقيقة ومجات مزينة بالاستراس، تُنفذ خصيصًا لكِ بعد تأكيد الطلب، مع
+              اكسسوارات يدوية رقيقة ومجات مزينة بالاستراس، تنفذ خصيصا لك بعد تأكيد الطلب، مع
               تغليف هدايا أنيق وبطاقة إهداء مجانية داخل المنصورة.
             </p>
 
@@ -62,14 +62,14 @@ export function HomePage() {
                 to="/shop?category=accessory"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-maroon px-6 text-base font-bold text-white transition-colors hover:bg-maroon-dark"
               >
-                <span>تصفحي الاكسسوارات</span>
+                <span>تصفح الإكسسوارات</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/custom-design"
                 className="inline-flex min-h-12 items-center justify-center rounded-[16px] border border-border-strong bg-cream px-5 text-base font-semibold text-ink transition-colors hover:border-maroon hover:bg-surface-blush"
               >
-                اطلبي تصميمًا خاصًا
+                طلب تصميم خاص
               </Link>
             </div>
           </div>
@@ -91,11 +91,11 @@ export function HomePage() {
       </section>
 
       {/* Categories: Accessories Primary, Rhinestone Mugs Add-on */}
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-2xl font-bold text-ink">خطوط المنتجات</h2>
-            <p className="text-sm text-muted">الاكسسوارات اليدوية خطّنا الأساسي، والمجات إضافة مميزة للهدايا.</p>
+            <p className="text-sm text-muted">الاكسسوارات اليدوية خطنا الأساسي، والمجات إضافة مميزة للهدايا.</p>
           </div>
         </div>
 
@@ -119,7 +119,7 @@ export function HomePage() {
                 الخط الأساسي
               </span>
               <h3 className="mt-2 text-2xl font-extrabold">الاكسسوارات اليدوية</h3>
-              <p className="mt-1 text-sm text-cream/95">أساور، مشابك شعر، وعقود تُنفذ بتعديلات ألوان ومقاسات واضحة.</p>
+              <p className="mt-1 text-sm text-cream/95">أساور، مشابك شعر، وعقود تنفذ بتعديلات ألوان ومقاسات واضحة.</p>
             </div>
           </Link>
 
@@ -142,7 +142,7 @@ export function HomePage() {
                 خط الهدايا الإضافي
               </span>
               <h3 className="mt-2 text-2xl font-extrabold">مجات الاستراس</h3>
-              <p className="mt-1 text-sm text-cream/95">يمكنك طلبها منفردة أو إضافتها مع أي اكسسوار كهدية متكاملة.</p>
+              <p className="mt-1 text-sm text-cream/95">يمكن طلبها منفردة أو إضافتها مع أي إكسسوار كهدية متكاملة.</p>
             </div>
           </Link>
         </div>
@@ -172,11 +172,11 @@ export function HomePage() {
       {!loading && !error && (
         <>
           {/* Primary Product Grid: Accessories */}
-          <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-ink">مختارات الاكسسوارات اليدوية</h2>
-                <p className="text-sm text-muted">جميع القطع تُصنع عند الطلب داخل المنصورة.</p>
+                <p className="text-sm text-muted">جميع القطع تصنع عند الطلب داخل المنصورة.</p>
               </div>
               <Link
                 to="/shop?category=accessory"
@@ -195,13 +195,13 @@ export function HomePage() {
               </div>
             ) : (
               <p className="rounded-[16px] border border-border bg-surface p-6 text-sm text-muted">
-                لا توجد اكسسوارات منشورة حاليًا.
+                لا توجد اكسسوارات منشورة حاليا.
               </p>
             )}
           </section>
 
           {/* Secondary Line: Rhinestone Mugs */}
-          <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <section data-reveal className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-ink">مجات مزينة بالاستراس</h2>
@@ -211,7 +211,7 @@ export function HomePage() {
                 to="/shop?category=mug"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
               >
-                <span>تصفحي المجات</span>
+                <span>تصفح المجات</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -224,7 +224,7 @@ export function HomePage() {
               </div>
             ) : (
               <p className="rounded-[16px] border border-border bg-surface p-6 text-sm text-muted">
-                لا توجد مجات منشورة حاليًا.
+                لا توجد مجات منشورة حاليا.
               </p>
             )}
           </section>
@@ -232,7 +232,7 @@ export function HomePage() {
       )}
 
       {/* How It Works & Honest Policies */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-[20px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-8">
           <h2 className="text-2xl font-bold text-ink">كيف تطلبين من Petal؟</h2>
           <p className="mt-1 text-sm text-muted">بدون إنشاء حساب — خطوات بسيطة وواضحة.</p>
@@ -242,9 +242,9 @@ export function HomePage() {
               <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-surface-blush text-maroon">
                 <Gift className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="text-base font-bold text-ink">١. اختاري قطعتك والتعديل</h3>
+              <h3 className="text-base font-bold text-ink">١. اختيار القطعة والتعديل</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                حددي اللون أو المقاس أو الاسم، وأضيفي تغليف الهدية ورسالة الإهداء المجانية في السلة.
+                تحديد اللون أو المقاس أو الاسم، مع إمكانية إضافة تغليف الهدية ورسالة الإهداء المجانية في السلة.
               </p>
             </div>
 
@@ -254,7 +254,7 @@ export function HomePage() {
               </div>
               <h3 className="text-base font-bold text-ink">٢. تأكيد واتساب وعربون ٥٠٪</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                أرسلي ملخص طلبك عبر واتساب لتأكيد المدة، ثم حوّلي العربون عبر إنستاباي لبدء التصنيع.
+                إرسال ملخص الطلب عبر واتساب لتأكيد المدة، ثم تحويل العربون عبر إنستاباي لبدء التصنيع.
               </p>
             </div>
 
@@ -264,14 +264,14 @@ export function HomePage() {
               </div>
               <h3 className="text-base font-bold text-ink">٣. توصيل منزلي داخل المنصورة</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                تابعي حالة طلبك برقم الطلب ورقم هاتفك، وادفعي المبلغ المتبقي عند الاستلام.
+                متابعة حالة الطلب برقم الطلب ورقم الهاتف، ودفع المبلغ المتبقي عند الاستلام.
               </p>
             </div>
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-blush bg-surface-blush p-4">
             <p className="text-sm font-medium text-ink">
-              الشفافية أولًا: لا نعرض تقييمات أو آراء وهمية قبل استلام أول طلبات حقيقية وموافقة أصحابها.
+              الشفافية أولا: لا نعرض تقييمات أو آراء وهمية قبل استلام أول طلبات حقيقية وموافقة أصحابها.
             </p>
             <Link
               to="/policies"

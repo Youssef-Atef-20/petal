@@ -57,7 +57,7 @@ export function AdminLayout() {
   if (checking) {
     return (
       <div className="flex min-h-svh w-full items-center justify-center bg-cream text-base font-semibold text-muted">
-        جارٍ التحقق من جلسة الدخول...
+        جار التحقق من جلسة الدخول...
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function AdminLayout() {
           <div>
             <p className="brand-wordmark text-2xl font-semibold text-maroon">Petal</p>
             <p className="text-xs font-semibold text-muted">
-              {adminName ? `مرحبًا، ${adminName}` : 'لوحة الإدارة'}
+              {adminName ? `مرحبا بك في لوحة التحكم` : 'لوحة الإدارة'}
             </p>
           </div>
         </div>

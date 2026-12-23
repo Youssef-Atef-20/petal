@@ -56,7 +56,7 @@ accountRouter.patch('/profile', async (req: AuthedRequest, res: Response) => {
     if (!parsed.data.currentPassword) {
       res.status(400).json({
         error: 'PASSWORD_REQUIRED',
-        message: 'أدخلي كلمة المرور الحالية لتأكيد تغيير رقم الموبايل.',
+        message: 'يرجى إدخال كلمة المرور الحالية لتأكيد تغيير رقم الموبايل.',
       });
       return;
     }
@@ -76,7 +76,7 @@ accountRouter.patch('/profile', async (req: AuthedRequest, res: Response) => {
     if (mobileTaken) {
       res.status(409).json({
         error: 'MOBILE_UNAVAILABLE',
-        message: 'تعذّر تحديث رقم الموبايل، يرجى التحقق من الرقم المدخل.',
+        message: 'تعذر تحديث رقم الموبايل، يرجى التحقق من الرقم المدخل.',
       });
       return;
     }
@@ -88,7 +88,7 @@ accountRouter.patch('/profile', async (req: AuthedRequest, res: Response) => {
     if (!zoneExists) {
       res.status(400).json({
         error: 'ZONE_INVALID',
-        message: 'منطقة التوصيل المختارة غير متاحة حاليًا.',
+        message: 'منطقة التوصيل المختارة غير متاحة حاليا.',
       });
       return;
     }
@@ -109,7 +109,7 @@ accountRouter.patch('/profile', async (req: AuthedRequest, res: Response) => {
       defaultZoneId: customer.defaultZoneId ? String(customer.defaultZoneId) : null,
       defaultAddress: customer.defaultAddress ?? '',
     },
-    message: 'تم حفظ بياناتك بنجاح.',
+    message: 'تم حفظ البيانات بنجاح.',
   });
 });
 
@@ -196,7 +196,7 @@ accountRouter.get('/orders/:orderCode', async (req: AuthedRequest, res: Response
   if (!order) {
     res.status(404).json({
       error: 'ORDER_NOT_FOUND',
-      message: 'الطلب غير موجود ضمن طلبات حسابك.',
+      message: 'الطلب غير موجود ضمن طلبات هذا الحساب.',
     });
     return;
   }

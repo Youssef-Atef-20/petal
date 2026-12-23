@@ -4,26 +4,26 @@ import { isValidEgyptianMobile, ORDER_STATUSES } from '../domain/orders.js';
 const objectIdRegex = /^[a-f\d]{24}$/i;
 export const objectIdSchema = z
   .string()
-  .regex(objectIdRegex, 'معرّف غير صالح.');
+  .regex(objectIdRegex, 'معرف غير صالح.');
 
 export const egyptianPhoneSchema = z
   .string()
   .trim()
-  .refine(isValidEgyptianMobile, 'أدخلي رقم موبايل مصري صحيح (مثال: 01012345678).');
+  .refine(isValidEgyptianMobile, 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).');
 
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(2, 'أدخلي اسم المستخدم أو رقم الموبايل.').max(60),
+  identifier: z.string().trim().min(2, 'يرجى إدخال اسم المستخدم أو رقم الموبايل.').max(60),
   password: z.string().min(6, 'كلمة المرور مطلوبة.').max(200),
 });
 
 export const signupSchema = z
   .object({
-    name: z.string().trim().min(2, 'من فضلك اكتبي اسمك بالكامل.').max(100),
+    name: z.string().trim().min(2, 'يرجى كتابة الاسم بالكامل.').max(100),
     mobile: egyptianPhoneSchema,
     password: z
       .string()
       .min(8, 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.')
-      .max(200, 'كلمة المرور طويلة جدًا.'),
+      .max(200, 'كلمة المرور طويلة جدا.'),
     confirmPassword: z.string().min(1, 'تأكيد كلمة المرور مطلوب.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -32,7 +32,7 @@ export const signupSchema = z
   });
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'من فضلك اكتبي اسمك بالكامل.').max(100),
+  name: z.string().trim().min(2, 'يرجى كتابة الاسم بالكامل.').max(100),
   mobile: egyptianPhoneSchema,
   defaultZoneId: objectIdSchema.nullable().optional(),
   defaultAddress: z.string().trim().max(400).optional(),
@@ -54,10 +54,10 @@ export const changePasswordSchema = z
   });
 
 export const createOrderSchema = z.object({
-  customerName: z.string().trim().min(2, 'من فضلك اكتبي اسمك بالكامل.').max(100),
+  customerName: z.string().trim().min(2, 'يرجى كتابة الاسم بالكامل.').max(100),
   mobile: egyptianPhoneSchema,
   zoneId: objectIdSchema,
-  address: z.string().trim().min(8, 'اكتبي العنوان بالتفصيل.').max(400),
+  address: z.string().trim().min(8, 'يرجى كتابة العنوان بالتفصيل.').max(400),
   notes: z.string().trim().max(400).optional(),
   giftWrapping: z.boolean().default(false),
   giftMessage: z.string().trim().max(200, 'رسالة الإهداء يجب ألا تتجاوز ٢٠٠ حرف.').optional(),
@@ -70,26 +70,26 @@ export const createOrderSchema = z.object({
         productId: objectIdSchema,
         quantity: z
           .number()
-          .int('الكمية يجب أن تكون رقمًا صحيحًا.')
+          .int('الكمية يجب أن تكون رقما صحيحا.')
           .min(1, 'الكمية لا تقل عن ١.')
           .max(10, 'أقصى كمية للقطعة الواحدة هي ١٠.'),
         selectedChoices: z.record(z.string().max(60), z.string().max(60)).default({}),
         textInputs: z.record(z.string().max(60), z.string().trim().max(40)).default({}),
       }),
     )
-    .min(1, 'أضيفي منتجًا واحدًا على الأقل إلى السلة.')
-    .max(20, 'عدد البنود في الطلب الواحد مرتفع جدًا.'),
+    .min(1, 'يرجى إضافة منتج واحد على الأقل إلى السلة.')
+    .max(20, 'عدد البنود في الطلب الواحد مرتفع جدا.'),
 });
 
 export const trackOrderSchema = z.object({
-  orderCode: z.string().trim().min(4, 'أدخلي رقم الطلب.').max(30),
+  orderCode: z.string().trim().min(4, 'يرجى إدخال رقم الطلب.').max(30),
   mobile: egyptianPhoneSchema,
 });
 
 export const createCustomRequestSchema = z.object({
-  customerName: z.string().trim().min(2, 'اكتبي اسمك من فضلك.').max(100),
+  customerName: z.string().trim().min(2, 'يرجى كتابة الاسم.').max(100),
   mobile: egyptianPhoneSchema,
-  description: z.string().trim().min(15, 'وضّحي الفكرة المطلوبة (١٥ حرفًا على الأقل).').max(1000),
+  description: z.string().trim().min(15, 'يرجى توضيح الفكرة المطلوبة (١٥ حرفا على الأقل).').max(1000),
   referenceImageIds: z.array(z.string().trim().min(1).max(200)).max(3).default([]),
 });
 
@@ -117,7 +117,7 @@ export const productSchema = z.object({
   line: z.enum(['accessory', 'mug']),
   shortDescription: z.string().trim().max(220).default(''),
   description: z.string().trim().max(1200).default(''),
-  basePrice: z.number().min(0, 'السعر لا يمكن أن يكون سالبًا.').max(50000),
+  basePrice: z.number().min(0, 'السعر لا يمكن أن يكون سالبا.').max(50000),
   badge: z.string().trim().max(40).optional(),
   images: z
     .array(

@@ -36,7 +36,7 @@ export function ShopPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل المنتجات حاليًا.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل المنتجات حاليا.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -70,7 +70,7 @@ export function ShopPage() {
       <div className="mb-6 space-y-2">
         <h1 className="text-3xl font-extrabold text-ink">المتجر</h1>
         <p className="text-sm text-muted sm:text-base">
-          كل المنتجات تُصنع عند الطلب داخل {STORE_CONFIG.city}.
+          كل المنتجات تصنع عند الطلب داخل {STORE_CONFIG.city}.
         </p>
       </div>
 
@@ -85,7 +85,7 @@ export function ShopPage() {
 
         <div className="relative w-full lg:max-w-xs">
           <label htmlFor="shop-search" className="sr-only">
-            ابحثي في المنتجات
+            البحث في المنتجات
           </label>
           <Search
             className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
@@ -99,7 +99,7 @@ export function ShopPage() {
               setLoading(true);
               setQuery(e.target.value);
             }}
-            placeholder="ابحثي باسم المنتج..."
+            placeholder="البحث باسم المنتج..."
             className="min-h-11 w-full rounded-[16px] border border-border-strong bg-cream pe-10 ps-10 text-base text-ink placeholder:text-muted/80"
           />
           {query && (
@@ -141,8 +141,8 @@ export function ShopPage() {
         </div>
       ) : (
         <div className="rounded-[18px] border border-border bg-surface px-5 py-12 text-center shadow-[var(--shadow-card)]">
-          <h2 className="text-lg font-bold text-ink">لم نجد منتجات مطابقة لبحثك</h2>
-          <p className="mt-1 text-sm text-muted">جرّبي كلمة بحث أخرى أو اعرضي جميع المنتجات.</p>
+          <h2 className="text-lg font-bold text-ink">لا توجد منتجات مطابقة للبحث</h2>
+          <p className="mt-1 text-sm text-muted">يمكن تجربة كلمة بحث أخرى أو عرض جميع المنتجات.</p>
           <button
             type="button"
             onClick={() => {

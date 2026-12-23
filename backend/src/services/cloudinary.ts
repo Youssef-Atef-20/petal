@@ -107,3 +107,36 @@ export function getSignedPrivateImageUrl(publicId: string): string {
     crop: 'limit',
   });
 }
+
+/**
+ * Best-effort deletion of Cloudinary product images by public_id.
+ * Never throws; returns list of any publicIds that failed to delete.
+ */
+export async function deleteCloudinaryImages(
+  publicIds: string[],
+): Promise<{ failed: string[] }> {
+  const realIds = publicIds.filter((id) => id && !id.startsWith('seed/'));
+  if (realIds.length === 0 || !isCloudinaryConfigured()) {
+    return { failed: [] };
+  }
+
+  configureCloudinary();
+  const failed: string[] = [];
+
+  for (const publicId of realIds) {
+    try {
+      await cloudinary.uploader.destroy(publicId, {
+        resource_type: 'image',
+        invalidate: true,
+      });
+    } catch (err) {
+      console.error(
+        `[cloudinary] Failed to delete asset ${publicId}:`,
+        err instanceof Error ? err.message : 'Unknown error',
+      );
+      failed.push(publicId);
+    }
+  }
+
+  return { failed };
+}

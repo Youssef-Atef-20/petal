@@ -27,7 +27,7 @@ export function AdminCustomRequestsPage() {
       setRequests(res.requests);
       setError(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحميل طلبات التصميم الخاص.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تحميل طلبات التصميم الخاص.');
     } finally {
       setLoading(false);
     }
@@ -43,7 +43,7 @@ export function AdminCustomRequestsPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل طلبات التصميم الخاص.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل طلبات التصميم الخاص.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -76,7 +76,7 @@ export function AdminCustomRequestsPage() {
       setEditingId(null);
       await loadRequests();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر حفظ التسعير.');
+      setError(err instanceof ApiError ? err.message : 'تعذر حفظ التسعير.');
     } finally {
       setSaving(false);
     }
@@ -87,11 +87,11 @@ export function AdminCustomRequestsPage() {
       <div>
         <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">طلبات التصميم الخاص</h1>
         <p className="mt-1 text-sm text-muted">
-          راجعي أفكار العميلات وحددي السعر والعربون ومدة التنفيذ قبل التأكيد.
+          مراجعة أفكار التصميم الخاص وتحديد السعر والعربون ومدة التنفيذ قبل التأكيد.
         </p>
       </div>
 
-      {loading && <p className="text-sm text-muted">جارٍ التحميل...</p>}
+      {loading && <p className="text-sm text-muted">جار التحميل...</p>}
       {error && (
         <div role="alert" className="rounded-[14px] border border-danger/25 bg-danger-bg p-4 text-sm text-danger">
           {error}
@@ -99,7 +99,7 @@ export function AdminCustomRequestsPage() {
       )}
       {!loading && !error && requests.length === 0 && (
         <p className="rounded-[18px] border border-border bg-surface p-6 text-sm text-muted">
-          لا توجد طلبات تصميم خاص حاليًا.
+          لا توجد طلبات تصميم خاص حاليا.
         </p>
       )}
 

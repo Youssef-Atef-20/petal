@@ -25,7 +25,7 @@ export function AdminZonesPage() {
       setZones(res.zones);
       setError(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحميل مناطق التوصيل.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تحميل مناطق التوصيل.');
     } finally {
       setLoading(false);
     }
@@ -41,7 +41,7 @@ export function AdminZonesPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل مناطق التوصيل.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل مناطق التوصيل.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -75,7 +75,7 @@ export function AdminZonesPage() {
     setSuccessMsg(null);
     const numFee = Number(fee);
     if (!name.trim() || Number.isNaN(numFee) || numFee < 0) {
-      setError('أدخلي اسم المنطقة ورسوم التوصيل بشكل صحيح.');
+      setError('يرجى إدخال اسم المنطقة ورسوم التوصيل بشكل صحيح.');
       return;
     }
 
@@ -97,7 +97,7 @@ export function AdminZonesPage() {
       setFormOpen(false);
       await loadZones();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر حفظ المنطقة.');
+      setError(err instanceof ApiError ? err.message : 'تعذر حفظ المنطقة.');
     } finally {
       setSaving(false);
     }
@@ -112,7 +112,7 @@ export function AdminZonesPage() {
       });
       await loadZones();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحديث حالة المنطقة.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تحديث حالة المنطقة.');
     }
   };
 
@@ -203,12 +203,12 @@ export function AdminZonesPage() {
             disabled={saving}
             className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white disabled:opacity-60"
           >
-            {saving ? 'جارٍ الحفظ...' : 'حفظ المنطقة'}
+            {saving ? 'جار الحفظ...' : 'حفظ المنطقة'}
           </button>
         </form>
       )}
 
-      {loading && <p className="text-sm text-muted">جارٍ التحميل...</p>}
+      {loading && <p className="text-sm text-muted">جار التحميل...</p>}
 
       <div className="space-y-3">
         {zones.map((zone) => (
@@ -230,7 +230,7 @@ export function AdminZonesPage() {
                 aria-label={`تبديل تفعيل ${zone.name}`}
               >
                 <StatusPill
-                  label={zone.active ? 'مفعّلة' : 'موقوفة'}
+                  label={zone.active ? 'مفعلة' : 'موقوفة'}
                   tone={zone.active ? 'success' : 'neutral'}
                 />
               </button>

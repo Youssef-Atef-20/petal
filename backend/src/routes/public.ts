@@ -52,7 +52,7 @@ publicRouter.get('/products', async (req: Request, res: Response) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
   const sortParam = typeof req.query.sort === 'string' ? req.query.sort : 'sort';
 
-  const filter: Record<string, unknown> = { active: true };
+  const filter: Record<string, unknown> = { active: true, deletedAt: null };
   if (line === 'accessory' || line === 'mug') {
     filter.line = line;
   }
@@ -85,12 +85,12 @@ publicRouter.get('/products/:slug', async (req: Request, res: Response) => {
     return;
   }
 
-  const product = await Product.findOne({ slug, active: true })
+  const product = await Product.findOne({ slug, active: true, deletedAt: null })
     .populate('category', 'name slug line')
     .lean();
 
   if (!product) {
-    res.status(404).json({ error: 'NOT_FOUND', message: 'المنتج غير موجود أو غير متاح حاليًا.' });
+    res.status(404).json({ error: 'NOT_FOUND', message: 'المنتج غير موجود أو غير متاح حاليا.' });
     return;
   }
 
@@ -176,7 +176,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   if (!settings.storeOpen) {
     res.status(409).json({
       error: 'STORE_PAUSED',
-      message: 'استقبال الطلبات الجديدة متوقف مؤقتًا الآن. يمكنك التواصل معنا عبر واتساب للاستفسار.',
+      message: 'استقبال الطلبات الجديدة متوقف مؤقتا الآن. يمكن التواصل عبر واتساب للاستفسار.',
     });
     return;
   }
@@ -191,7 +191,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   if (settings.weeklyCapacity > 0 && activeOrdersCount >= settings.weeklyCapacity) {
     res.status(409).json({
       error: 'CAPACITY_FULL',
-      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظًا على الجودة. من فضلك حاول لاحقًا أو راسلينا على واتساب.',
+      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظا على الجودة. من فضلك حاول لاحقا أو راسلينا على واتساب.',
     });
     return;
   }
@@ -200,13 +200,17 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   if (!zone) {
     res.status(400).json({
       error: 'ZONE_UNAVAILABLE',
-      message: 'منطقة التوصيل غير مفعّلة حاليًا داخل المنصورة.',
+      message: 'منطقة التوصيل غير مفعلة حاليا داخل المنصورة.',
     });
     return;
   }
 
   const productIds = data.items.map((item) => item.productId);
-  const dbProducts = await Product.find({ _id: { $in: productIds }, active: true }).lean();
+  const dbProducts = await Product.find({
+    _id: { $in: productIds },
+    active: true,
+    deletedAt: null,
+  }).lean();
   const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
 
   const itemSnapshots = [];
@@ -215,7 +219,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     if (!product) {
       res.status(400).json({
         error: 'PRODUCT_UNAVAILABLE',
-        message: 'أحد المنتجات في السلة غير متاح حاليًا، من فضلك حدّثي السلة.',
+        message: 'أحد المنتجات في السلة غير متاح حاليا، يرجى تحديث السلة.',
       });
       return;
     }
@@ -231,7 +235,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
           if (mod.required) {
             res.status(400).json({
               error: 'MODIFICATION_REQUIRED',
-              message: `من فضلك اختاري "${mod.name}" للمنتج "${product.name}".`,
+              message: `يرجى اختيار "${mod.name}" للمنتج "${product.name}".`,
             });
             return;
           }
@@ -249,7 +253,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
         if (mod.required && !textValue) {
           res.status(400).json({
             error: 'MODIFICATION_REQUIRED',
-            message: `من فضلك أدخلي "${mod.name}" للمنتج "${product.name}".`,
+            message: `يرجى إدخال "${mod.name}" للمنتج "${product.name}".`,
           });
           return;
         }
@@ -258,7 +262,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
           if (textValue.length > maxLen) {
             res.status(400).json({
               error: 'MODIFICATION_TOO_LONG',
-              message: `النص في "${mod.name}" طويل جدًا للمنتج "${product.name}".`,
+              message: `النص في "${mod.name}" طويل جدا للمنتج "${product.name}".`,
             });
             return;
           }
@@ -387,7 +391,7 @@ publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Respo
   if (!order) {
     res.status(404).json({
       error: 'ORDER_NOT_FOUND',
-      message: 'لم نتمكن من العثور على طلب مطابق للبيانات المدخلة. تأكدي من رقم الطلب ورقم الموبايل.',
+      message: 'لم يتم العثور على طلب مطابق للبيانات المدخلة. يرجى التأكد من رقم الطلب ورقم الموبايل.',
     });
     return;
   }
@@ -451,7 +455,7 @@ publicRouter.post('/uploads/custom-reference', orderCreateLimiter, (req: Request
   if (!isCloudinaryConfigured()) {
     res.status(503).json({
       error: 'UPLOAD_NOT_CONFIGURED',
-      message: 'خدمة رفع الصور غير مفعّلة حاليًا. يمكنك وصف الفكرة أو إرسال الصورة عبر واتساب.',
+      message: 'خدمة رفع الصور غير مفعلة حاليا. يمكنك وصف الفكرة أو إرسال الصورة عبر واتساب.',
     });
     return;
   }

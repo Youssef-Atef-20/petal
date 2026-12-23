@@ -92,7 +92,7 @@ app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
   if (!env.mongoUri) {
     res.status(503).json({
       error: 'DB_NOT_CONFIGURED',
-      message: 'قاعدة البيانات غير متصلة حاليًا. من فضلك أضيفي إعدادات الاتصال في الخادم.',
+      message: 'قاعدة البيانات غير متصلة حاليا. يرجى إضافة إعدادات الاتصال في الخادم.',
     });
     return;
   }
@@ -102,7 +102,7 @@ app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
   } catch {
     res.status(503).json({
       error: 'DB_UNAVAILABLE',
-      message: 'تعذّر الاتصال بقاعدة البيانات حاليًا، حاول مرة أخرى بعد قليل.',
+      message: 'تعذر الاتصال بقاعدة البيانات حاليا، حاول مرة أخرى بعد قليل.',
     });
   }
 });
@@ -133,7 +133,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     error: isCorsError ? 'CORS_FORBIDDEN' : 'INTERNAL_ERROR',
     message: isCorsError
       ? 'غير مسموح بالوصول من هذا النطاق.'
-      : 'حدث خطأ غير متوقع، حاول مرة أخرى لاحقًا.',
+      : 'حدث خطأ غير متوقع، حاول مرة أخرى لاحقا.',
   });
 });
 

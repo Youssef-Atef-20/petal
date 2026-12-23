@@ -11,7 +11,8 @@
     "test": "tsx --test tests/*.test.ts",
     "seed:admin": "tsx --env-file-if-exists=.env src/scripts/seedAdmin.ts",
     "seed:catalog": "tsx --env-file-if-exists=.env src/scripts/seedCatalog.ts",
-    "cleanup:duplicates": "tsx --env-file-if-exists=.env src/scripts/cleanupDuplicateCustomers.ts"
+    "cleanup:duplicates": "tsx --env-file-if-exists=.env src/scripts/cleanupDuplicateCustomers.ts",
+    "migrate:copy": "tsx --env-file-if-exists=.env src/scripts/migrateNeutralCopy.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",

@@ -92,7 +92,7 @@ export function AccountPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setOrdersErr(err instanceof ApiError ? err.message : 'تعذّر تحميل بيانات حسابك.');
+        setOrdersErr(err instanceof ApiError ? err.message : 'تعذر تحميل بيانات حسابك.');
       })
       .finally(() => {
         if (active) setOrdersLoading(false);
@@ -128,7 +128,7 @@ export function AccountPage() {
       setMobileConfirmPassword('');
       setProfileMsg(res.message);
     } catch (err) {
-      setProfileErr(err instanceof ApiError ? err.message : 'تعذّر حفظ التعديلات.');
+      setProfileErr(err instanceof ApiError ? err.message : 'تعذر حفظ التعديلات.');
     } finally {
       setProfileSaving(false);
     }
@@ -147,7 +147,7 @@ export function AccountPage() {
       );
       setTrackedOrder(res.order);
     } catch (err) {
-      setOrdersErr(err instanceof ApiError ? err.message : 'تعذّر عرض تفاصيل التتبع.');
+      setOrdersErr(err instanceof ApiError ? err.message : 'تعذر عرض تفاصيل التتبع.');
     } finally {
       setTrackingCode(null);
     }
@@ -172,7 +172,7 @@ export function AccountPage() {
       setConfirmNewPassword('');
       setPassMsg(res.message);
     } catch (err) {
-      setPassErr(err instanceof ApiError ? err.message : 'تعذّر تغيير كلمة المرور.');
+      setPassErr(err instanceof ApiError ? err.message : 'تعذر تغيير كلمة المرور.');
     } finally {
       setPassSaving(false);
     }
@@ -190,7 +190,7 @@ export function AccountPage() {
   if (!initialized || role !== 'customer' || !customer) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center text-sm text-muted">
-        جارٍ تحميل حسابك...
+        جار تحميل الحساب...
       </div>
     );
   }
@@ -200,7 +200,7 @@ export function AccountPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
-            أهلًا، {customer.name}
+            مرحبا، {customer.name}
           </h1>
           <p dir="ltr" className="text-start text-sm text-muted">
             {customer.mobile}
@@ -268,7 +268,7 @@ export function AccountPage() {
         <section className="space-y-4">
           {ordersLoading && (
             <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
-              جارٍ تحميل طلباتك...
+              جار تحميل الطلبات...
             </div>
           )}
           {ordersErr && (
@@ -278,7 +278,7 @@ export function AccountPage() {
           )}
           {!ordersLoading && !ordersErr && orders.length === 0 && (
             <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
-              لا توجد طلبات مسجلة على حسابك حتى الآن.
+              لا توجد طلبات مسجلة على هذا الحساب حتى الآن.
             </div>
           )}
           {orders.map((order) => {
@@ -338,7 +338,7 @@ export function AccountPage() {
                     className="min-h-11 rounded-[14px] border border-border-strong bg-cream px-4 text-sm font-bold text-maroon hover:border-maroon hover:bg-surface-blush"
                   >
                     {trackingCode === order.orderCode
-                      ? 'جارٍ التحميل...'
+                      ? 'جار التحميل...'
                       : expanded
                         ? 'إخفاء التتبع'
                         : 'تتبع الحالة'}
@@ -453,7 +453,7 @@ export function AccountPage() {
             disabled={profileSaving}
             className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
           >
-            {profileSaving ? 'جارٍ الحفظ...' : 'حفظ البيانات'}
+            {profileSaving ? 'جار الحفظ...' : 'حفظ البيانات'}
           </button>
         </form>
       )}
@@ -510,7 +510,7 @@ export function AccountPage() {
             disabled={passSaving}
             className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
           >
-            {passSaving ? 'جارٍ التحديث...' : 'تغيير كلمة المرور'}
+            {passSaving ? 'جار التحديث...' : 'تغيير كلمة المرور'}
           </button>
         </form>
       )}

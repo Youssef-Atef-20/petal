@@ -69,7 +69,7 @@ export function OrderSummary({
           <dt className="text-muted">
             التوصيل داخل المنصورة
             <span className="block text-xs text-muted">
-              {deliveryZoneName ? `المنطقة: ${deliveryZoneName}` : 'يُحدد بعد اختيار المنطقة'}
+              {deliveryZoneName ? `المنطقة: ${deliveryZoneName}` : 'يحدد بعد اختيار المنطقة'}
             </span>
           </dt>
           <dd className="text-ink">
@@ -103,7 +103,7 @@ export function OrderSummary({
         <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-maroon" aria-hidden="true" />
           <span>
-            يُحتسب العربون ٥٠٪ من الإجمالي شامل التوصيل (مقرّبًا لأقرب جنيه). لا يبدأ التصنيع إلا
+            يحتسب العربون ٥٠٪ من الإجمالي شامل التوصيل (مقربا لأقرب جنيه). لا يبدأ التصنيع إلا
             بعد تأكيد استلام العربون.
           </span>
         </p>

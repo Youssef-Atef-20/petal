@@ -29,7 +29,7 @@ export function AdminSettingsPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل الإعدادات.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل الإعدادات.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,20 +61,20 @@ export function AdminSettingsPage() {
       setSettings(res.settings);
       setSuccessMsg('تم حفظ الإعدادات بنجاح.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر حفظ الإعدادات.');
+      setError(err instanceof ApiError ? err.message : 'تعذر حفظ الإعدادات.');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p className="text-sm text-muted">جارٍ التحميل...</p>;
+  if (loading) return <p className="text-sm text-muted">جار التحميل...</p>;
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">إعدادات المتجر</h1>
         <p className="mt-1 text-sm text-muted">
-          حدّثي الطاقة الأسبوعية، رسوم تغليف الهدية، ورقم واتساب وبيانات إنستاباي.
+          تحديث الطاقة الأسبوعية، رسوم تغليف الهدية، ورقم واتساب وبيانات إنستاباي.
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export function AdminSettingsPage() {
             <div>
               <p className="text-sm font-bold text-ink">استقبال الطلبات الجديدة</p>
               <p className="text-xs text-muted">
-                {settings.storeOpen ? 'المتجر مفتوح ويستقبل الطلبات' : 'استقبال الطلبات متوقف مؤقتًا'}
+                {settings.storeOpen ? 'المتجر مفتوح ويستقبل الطلبات' : 'استقبال الطلبات متوقف مؤقتا'}
               </p>
             </div>
             <input
@@ -111,7 +111,7 @@ export function AdminSettingsPage() {
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="set-cap" label="الحد الأقصى للطلبات أسبوعيًا">
+            <FormField id="set-cap" label="الحد الأقصى للطلبات أسبوعيا">
               <input
                 id="set-cap"
                 type="number"
@@ -191,7 +191,7 @@ export function AdminSettingsPage() {
             disabled={saving}
             className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
           >
-            {saving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}
+            {saving ? 'جار الحفظ...' : 'حفظ الإعدادات'}
           </button>
         </form>
       )}

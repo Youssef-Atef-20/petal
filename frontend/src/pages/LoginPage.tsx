@@ -67,10 +67,10 @@ export function LoginPage() {
     setSubmitError(null);
     const next: { identifier?: string; password?: string } = {};
     if (identifier.trim().length < 2) {
-      next.identifier = 'أدخلي رقم الموبايل أو اسم المستخدم.';
+      next.identifier = 'يرجى إدخال رقم الموبايل أو اسم المستخدم.';
     }
     if (loginPassword.length < 6) {
-      next.password = 'أدخلي كلمة المرور (٦ أحرف على الأقل).';
+      next.password = 'يرجى إدخال كلمة المرور (٦ أحرف على الأقل).';
     }
     setLoginErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -95,7 +95,7 @@ export function LoginPage() {
       }
     } catch (err) {
       setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذّر تسجيل الدخول الآن، حاول مرة أخرى.',
+        err instanceof ApiError ? err.message : 'تعذر تسجيل الدخول الآن، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);
@@ -113,10 +113,10 @@ export function LoginPage() {
     } = {};
 
     if (name.trim().length < 2) {
-      next.name = 'من فضلك اكتبي اسمك بالكامل.';
+      next.name = 'يرجى كتابة الاسم بالكامل.';
     }
     if (!isValidEgyptianMobile(mobile)) {
-      next.mobile = 'أدخلي رقم موبايل مصري صحيح (مثال: 01012345678).';
+      next.mobile = 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).';
     }
     if (signupPassword.length < 8) {
       next.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.';
@@ -143,7 +143,7 @@ export function LoginPage() {
       navigate(fromPath, { replace: true });
     } catch (err) {
       setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذّر إنشاء الحساب الآن، حاول مرة أخرى.',
+        err instanceof ApiError ? err.message : 'تعذر إنشاء الحساب الآن، حاول مرة أخرى.',
       );
     } finally {
       setSubmitting(false);
@@ -153,7 +153,7 @@ export function LoginPage() {
   if (!initialized) {
     return (
       <div className="flex min-h-[60svh] w-full items-center justify-center text-base font-semibold text-muted">
-        جارٍ التحقق من الجلسة...
+        جار التحقق من الجلسة...
       </div>
     );
   }
@@ -168,7 +168,7 @@ export function LoginPage() {
             {tab === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}
           </h1>
           <p className="text-sm text-muted">
-            يمكنك دائمًا الطلب كضيفة من المتجر دون إنشاء حساب.
+            يمكنك دائما الطلب بدون حساب من المتجر دون إنشاء حساب.
           </p>
         </div>
 
@@ -276,7 +276,7 @@ export function LoginPage() {
               disabled={submitting}
               className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
             >
-              {submitting ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول'}
+              {submitting ? 'جار تسجيل الدخول...' : 'تسجيل الدخول'}
             </button>
           </form>
         ) : (
@@ -390,14 +390,14 @@ export function LoginPage() {
               disabled={submitting}
               className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
             >
-              {submitting ? 'جارٍ إنشاء الحساب...' : 'إنشاء حساب'}
+              {submitting ? 'جار إنشاء الحساب...' : 'إنشاء حساب'}
             </button>
           </form>
         )}
 
         <div className="border-t border-border pt-4 text-center">
           <Link to="/" className="text-sm font-semibold text-muted hover:text-maroon">
-            متابعة التصفح كضيفة
+            متابعة التصفح بدون حساب
           </Link>
         </div>
       </div>

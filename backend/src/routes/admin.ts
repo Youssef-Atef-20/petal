@@ -22,6 +22,7 @@ import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js'
 import { CustomRequest, Order, PaymentRecord } from '../models/orders.js';
 import {
   createSignedUploadParams,
+  deleteCloudinaryImages,
   getSignedPrivateImageUrl,
   isCloudinaryConfigured,
   validateUploadMeta,
@@ -160,7 +161,7 @@ adminRouter.get('/orders', async (req: AuthedRequest, res: Response) => {
 adminRouter.get('/orders/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف الطلب غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الطلب غير صالح.' });
     return;
   }
 
@@ -189,7 +190,7 @@ adminRouter.get('/orders/:id', async (req: AuthedRequest, res: Response) => {
 adminRouter.post('/orders/:id/status', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف الطلب غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الطلب غير صالح.' });
     return;
   }
 
@@ -257,7 +258,7 @@ adminRouter.post('/orders/:id/status', async (req: AuthedRequest, res: Response)
 adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف الطلب غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الطلب غير صالح.' });
     return;
   }
 
@@ -343,7 +344,7 @@ adminRouter.get('/categories', async (_req: AuthedRequest, res: Response) => {
 });
 
 adminRouter.get('/products', async (_req: AuthedRequest, res: Response) => {
-  const products = await Product.find()
+  const products = await Product.find({ deletedAt: null })
     .populate('category', 'name slug line')
     .sort({ sortOrder: 1, createdAt: -1 })
     .lean();
@@ -374,7 +375,7 @@ adminRouter.post('/products', async (req: AuthedRequest, res: Response) => {
 adminRouter.patch('/products/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف المنتج غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف المنتج غير صالح.' });
     return;
   }
 
@@ -401,23 +402,64 @@ adminRouter.patch('/products/:id', async (req: AuthedRequest, res: Response) => 
 adminRouter.delete('/products/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف المنتج غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف المنتج غير صالح.' });
     return;
   }
 
-  // Soft-hide instead of hard delete to keep historical order snapshots intact
-  const product = await Product.findByIdAndUpdate(
-    idCheck.data,
-    { $set: { active: false } },
-    { returnDocument: 'after' },
-  );
-  if (!product) {
+  const product = await Product.findById(idCheck.data);
+  if (!product || product.deletedAt) {
     res.status(404).json({ error: 'NOT_FOUND', message: 'المنتج غير موجود.' });
     return;
   }
 
-  await logAudit(req.admin!.username, 'hide', 'Product', String(product._id));
-  res.json({ ok: true, product });
+  const hasOrders = await Order.exists({ 'items.productId': product._id });
+
+  if (hasOrders) {
+    // Archive / soft-delete to preserve order history & snapshots
+    product.active = false;
+    product.deletedAt = new Date();
+    await product.save();
+
+    await logAudit(
+      req.admin!.username,
+      `archive:${product.name}`.slice(0, 80),
+      'Product',
+      String(product._id),
+    );
+
+    res.json({
+      ok: true,
+      mode: 'archived',
+      message: `تم حذف «${product.name}» من المتجر مع الإبقاء على سجل الطلبات السابقة.`,
+    });
+    return;
+  }
+
+  const publicIds = product.images.map((img) => img.publicId);
+  const productName = product.name;
+  const productId = String(product._id);
+
+  await Product.deleteOne({ _id: product._id });
+
+  // Best-effort Cloudinary cleanup; never fail the delete if Cloudinary fails
+  const cloudinaryResult = await deleteCloudinaryImages(publicIds);
+
+  await logAudit(
+    req.admin!.username,
+    `delete:${productName}`.slice(0, 80),
+    'Product',
+    productId,
+  );
+
+  res.json({
+    ok: true,
+    mode: 'deleted',
+    cloudinaryFailedCount: cloudinaryResult.failed.length,
+    message:
+      cloudinaryResult.failed.length > 0
+        ? `تم حذف «${productName}» نهائيا، مع تعذر إزالة بعض الصور من خدمة التخزين.`
+        : `تم حذف «${productName}» نهائيا بنجاح.`,
+  });
 });
 
 // --- Delivery Zones ---
@@ -442,7 +484,7 @@ adminRouter.post('/delivery-zones', async (req: AuthedRequest, res: Response) =>
 adminRouter.patch('/delivery-zones/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف المنطقة غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف المنطقة غير صالح.' });
     return;
   }
 
@@ -469,7 +511,7 @@ adminRouter.patch('/delivery-zones/:id', async (req: AuthedRequest, res: Respons
 adminRouter.delete('/delivery-zones/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف المنطقة غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف المنطقة غير صالح.' });
     return;
   }
 
@@ -533,7 +575,7 @@ adminRouter.get('/custom-requests', async (_req: AuthedRequest, res: Response) =
 adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Response) => {
   const idCheck = objectIdSchema.safeParse(req.params.id);
   if (!idCheck.success) {
-    res.status(400).json({ error: 'INVALID_ID', message: 'معرّف الطلب الخاص غير صالح.' });
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الطلب الخاص غير صالح.' });
     return;
   }
 

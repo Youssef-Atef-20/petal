@@ -23,9 +23,9 @@ export function CustomDesignPage() {
     e.preventDefault();
     setSubmitError(null);
     const next: { name?: string; phone?: string; idea?: string } = {};
-    if (name.trim().length < 2) next.name = 'اكتبي اسمك من فضلك.';
-    if (!isValidEgyptianMobile(phone)) next.phone = 'أدخلي رقم موبايل مصري صحيح.';
-    if (idea.trim().length < 15) next.idea = 'وضّحي الفكرة أو التخصيص المطلوب (١٥ حرفًا على الأقل).';
+    if (name.trim().length < 2) next.name = 'يرجى كتابة الاسم.';
+    if (!isValidEgyptianMobile(phone)) next.phone = 'يرجى إدخال رقم موبايل مصري صحيح.';
+    if (idea.trim().length < 15) next.idea = 'يرجى توضيح الفكرة أو التخصيص المطلوب (١٥ حرفا على الأقل).';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -67,7 +67,7 @@ export function CustomDesignPage() {
       setSubmitError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر إرسال الطلب الآن، حاول مرة أخرى أو تواصلي معنا عبر واتساب.',
+          : 'تعذر إرسال الطلب الآن، حاول مرة أخرى أو تواصلي معنا عبر واتساب.',
       );
     } finally {
       setSubmitting(false);
@@ -81,9 +81,9 @@ export function CustomDesignPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-bg text-success">
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-extrabold text-ink">تم استلام فكرتك بنجاح</h1>
+          <h1 className="text-2xl font-extrabold text-ink">تم استلام طلب التصميم بنجاح</h1>
           <p className="text-sm leading-relaxed text-muted sm:text-base">
-            طلبات التخصيص الكامل لا تُسعّر أو تُؤكد تلقائيًا. سنراجع فكرتك ونتواصل معك عبر واتساب
+            طلبات التخصيص الكامل لا تسعر أو تؤكد تلقائيا. سنراجع فكرتك ونتواصل معك عبر واتساب
             لتوضيح إمكانية التنفيذ والسعر والمدة قبل طلب أي عربون.
           </p>
           <button
@@ -107,12 +107,12 @@ export function CustomDesignPage() {
       <div className="mb-6 space-y-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-blush bg-surface-blush px-3 py-1 text-xs font-semibold text-maroon">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>تخصيص كامل • يُسعّر حالة بحالة</span>
+          <span>تخصيص كامل • يسعر حالة بحالة</span>
         </span>
         <h1 className="text-3xl font-extrabold text-ink">طلب تصميم خاص</h1>
         <p className="text-sm leading-relaxed text-muted sm:text-base">
-          لديكِ فكرة أو صورة مرجعية لاكسسوار أو مج مختلف؟ شاركي التفاصيل وسنراجعها معكِ قبل تحديد
-          السعر ومدة التنفيذ.
+          عند وجود فكرة أو صورة مرجعية لإكسسوار أو مج مختلف، يمكن مشاركة التفاصيل لمراجعتها
+          وتحديد السعر ومدة التنفيذ.
         </p>
       </div>
 
@@ -135,7 +135,7 @@ export function CustomDesignPage() {
           />
         </FormField>
 
-        <FormField id="custom-phone" label="رقم الموبايل (يفضّل عليه واتساب)" required error={errors.phone}>
+        <FormField id="custom-phone" label="رقم الموبايل (يفضل عليه واتساب)" required error={errors.phone}>
           <input
             id="custom-phone"
             type="tel"
@@ -145,7 +145,7 @@ export function CustomDesignPage() {
               setPhone(e.target.value);
               if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
             }}
-            placeholder="أدخلي رقم الموبايل"
+            placeholder="رقم الموبايل"
             className={`${fieldInputClass(Boolean(errors.phone))} text-start`}
           />
         </FormField>
@@ -179,14 +179,14 @@ export function CustomDesignPage() {
           >
             <ImagePlus className="h-6 w-6 text-maroon" aria-hidden="true" />
             <span className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-maroon bg-surface px-4 font-bold text-maroon">
-              {fileName ? 'تغيير الصورة المختارة' : 'اختاري صورة مرجعية'}
+              {fileName ? 'تغيير الصورة المختارة' : 'اختيار صورة مرجعية'}
             </span>
             {fileName && (
               <span className="max-w-full truncate text-xs font-medium text-ink">
                 تم اختيار: {fileName}
               </span>
             )}
-            <span className="text-xs">تُحفظ الصور المرجعية بشكل خاص للإدارة فقط.</span>
+            <span className="text-xs">تحفظ الصور المرجعية بشكل خاص للإدارة فقط.</span>
           </label>
         </div>
 
@@ -204,7 +204,7 @@ export function CustomDesignPage() {
           disabled={submitting}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
         >
-          {submitting ? 'جارٍ الإرسال...' : 'إرسال طلب التصميم الخاص'}
+          {submitting ? 'جار الإرسال...' : 'إرسال طلب التصميم الخاص'}
         </button>
       </form>
     </div>

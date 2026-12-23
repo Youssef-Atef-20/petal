@@ -50,7 +50,7 @@ export function ProductDetailPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل تفاصيل المنتج.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل تفاصيل المنتج.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -236,7 +236,7 @@ export function ProductDetailPage() {
           {/* Modifications */}
           <div className="space-y-4 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
             {product.modifications.length > 0 && (
-              <h2 className="text-base font-bold text-ink">اختاري التعديلات المناسبة لكِ</h2>
+              <h2 className="text-base font-bold text-ink">اختيار التعديلات المناسبة</h2>
             )}
 
             {product.modifications.map((group) =>
@@ -320,7 +320,7 @@ export function ProductDetailPage() {
                 ) : (
                   <>
                     <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-                    <span>أضيفي إلى السلة</span>
+                    <span>إضافة إلى السلة</span>
                   </>
                 )}
               </button>

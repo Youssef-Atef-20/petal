@@ -41,7 +41,7 @@ export function AdminOrdersPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل الطلبات.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل الطلبات.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,7 +61,7 @@ export function AdminOrdersPage() {
       <div>
         <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">الطلبات</h1>
         <p className="mt-1 text-sm text-muted">
-          تابعي الطلبات الجديدة وأكدي العربون عبر إنستاباي قبل بدء التنفيذ.
+          متابعة الطلبات الجديدة وتأكيد العربون عبر إنستاباي قبل بدء التنفيذ.
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export function AdminOrdersPage() {
 
       {loading && (
         <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
-          جارٍ تحميل الطلبات...
+          جار تحميل الطلبات...
         </div>
       )}
 
@@ -86,7 +86,7 @@ export function AdminOrdersPage() {
 
       {!loading && !error && orders.length === 0 && (
         <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
-          لا توجد طلبات في هذه الحالة حاليًا.
+          لا توجد طلبات في هذه الحالة حاليا.
         </div>
       )}
 
@@ -140,7 +140,7 @@ export function AdminOrdersPage() {
               <thead className="border-b border-border bg-surface-warm/70 text-ink">
                 <tr>
                   <th className="px-4 py-3 text-start font-bold">رقم الطلب</th>
-                  <th className="px-4 py-3 text-start font-bold">العميلة</th>
+                  <th className="px-4 py-3 text-start font-bold">العميل</th>
                   <th className="px-4 py-3 text-start font-bold">المنطقة</th>
                   <th className="px-4 py-3 text-start font-bold">الحالة</th>
                   <th className="px-4 py-3 text-start font-bold">الإجمالي</th>

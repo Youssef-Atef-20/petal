@@ -61,15 +61,15 @@ export function CartPage() {
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-blush text-maroon">
           <ShoppingBag className="h-7 w-7" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl font-extrabold text-ink">سلتك فارغة الآن</h1>
+        <h1 className="text-2xl font-extrabold text-ink">السلة فارغة الآن</h1>
         <p className="mt-2 text-base text-muted">
-          تصفحي الاكسسوارات اليدوية والمجات المزينة بالاستراس، وأضيفي ما يناسب هديتك.
+          تصفح الإكسسوارات اليدوية والمجات المزينة بالاستراس واختيار المناسب للهدية.
         </p>
         <Link
           to="/shop"
           className="mt-6 inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark"
         >
-          تصفحي المتجر
+          تصفح المتجر
         </Link>
       </div>
     );
@@ -170,7 +170,7 @@ export function CartPage() {
                 height={64}
                 loading="lazy"
                 decoding="async"
-                alt="نموذج تغليف هدية Petal مع شريط عنّابي وبطاقة إهداء"
+                alt="نموذج تغليف هدية Petal مع شريط عنابي وبطاقة إهداء"
                 className="h-16 w-16 shrink-0 rounded-[14px] object-cover"
               />
               <div className="flex-1">
@@ -180,7 +180,7 @@ export function CartPage() {
                 </h2>
                 <p className="mt-0.5 text-sm text-muted">
                   تغليف أنيق بسعر إضافي (<Price amount={giftWrappingFee} className="text-maroon" />)،
-                  وبطاقة الإهداء والرسالة <strong>مجانية تمامًا</strong>.
+                  وبطاقة الإهداء والرسالة <strong>مجانية تماما</strong>.
                 </p>
               </div>
             </div>
@@ -208,7 +208,7 @@ export function CartPage() {
                 maxLength={MAX_GIFT_MESSAGE_LENGTH}
                 value={giftMessage}
                 onChange={(e) => dispatch(setGiftMessage(e.target.value))}
-                placeholder="اكتبي الرسالة التي تودين كتابتها على البطاقة..."
+                placeholder="كتابة الرسالة المطلوبة على البطاقة..."
                 className="w-full rounded-[16px] border border-border-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-muted/80"
               />
               <p className="text-end text-xs text-muted">

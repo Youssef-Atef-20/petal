@@ -174,14 +174,14 @@ export function Header() {
             role="search"
           >
             <label htmlFor="header-search-input" className="sr-only">
-              ابحثي في منتجات Petal
+              البحث في منتجات Petal
             </label>
             <input
               id="header-search-input"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحثي عن إسورة، عقد، مشبك، أو مج..."
+              placeholder="البحث عن إسورة، عقد، مشبك، أو مج..."
               className="min-h-11 flex-1 rounded-[16px] border border-border-strong bg-cream px-4 text-base text-ink placeholder:text-muted/80"
               autoFocus
             />

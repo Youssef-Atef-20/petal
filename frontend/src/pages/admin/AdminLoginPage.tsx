@@ -33,7 +33,7 @@ export function AdminLoginPage() {
     e.preventDefault();
     setError(null);
     if (!username.trim() || !password) {
-      setError('أدخلي اسم المستخدم وكلمة المرور.');
+      setError('يرجى إدخال اسم المستخدم وكلمة المرور.');
       return;
     }
 
@@ -52,7 +52,7 @@ export function AdminLoginPage() {
       setError(
         err instanceof ApiError
           ? err.message
-          : 'تعذّر تسجيل الدخول الآن، تأكدي من اتصال الخادم.',
+          : 'تعذر تسجيل الدخول الآن، يرجى التأكد من اتصال الخادم.',
       );
     } finally {
       setLoading(false);
@@ -62,7 +62,7 @@ export function AdminLoginPage() {
   if (checkingSession) {
     return (
       <div className="flex min-h-svh w-full items-center justify-center bg-cream text-base font-semibold text-muted">
-        جارٍ التحقق من الجلسة...
+        جار التحقق من الجلسة...
       </div>
     );
   }
@@ -74,7 +74,7 @@ export function AdminLoginPage() {
           <PetalLogo className="mx-auto h-11 w-11" />
           <p className="brand-wordmark text-3xl font-semibold text-maroon">Petal</p>
           <h1 className="text-xl font-extrabold text-ink">دخول لوحة الإدارة</h1>
-          <p className="text-sm text-muted">هذه الصفحة مخصصة لمشغّلة المتجر فقط.</p>
+          <p className="text-sm text-muted">هذه الصفحة مخصصة لإدارة المتجر فقط.</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -117,7 +117,7 @@ export function AdminLoginPage() {
             disabled={loading}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
           >
-            {loading ? 'جارٍ الدخول...' : 'تسجيل الدخول'}
+            {loading ? 'جار الدخول...' : 'تسجيل الدخول'}
           </button>
         </form>
 

@@ -61,6 +61,7 @@ export interface IProduct {
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;
   active: boolean;
+  deletedAt?: Date | null;
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
@@ -112,6 +113,7 @@ const ProductSchema = new Schema<IProduct>(
     leadTimeDaysMin: { type: Number, required: true, min: 1, default: 3 },
     leadTimeDaysMax: { type: Number, required: true, min: 1, default: 5 },
     active: { type: Boolean, default: true, index: true },
+    deletedAt: { type: Date, default: null, index: true },
     sortOrder: { type: Number, default: 0 },
   },
   { timestamps: true },

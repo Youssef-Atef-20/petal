@@ -34,7 +34,7 @@ export function OrderConfirmationPage() {
   const whatsappUrl =
     order?.whatsappUrl ??
     `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-      `مرحبًا Petal، أود تأكيد طلبي رقم ${displayOrderNumber}`,
+      `مرحبا Petal، طلب تأكيد الطلب رقم ${displayOrderNumber}`,
     )}`;
 
   return (
@@ -47,10 +47,10 @@ export function OrderConfirmationPage() {
         <div className="space-y-2">
           <StatusPill label="بانتظار التأكيد" tone="info" />
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
-            تم حفظ طلبك بنجاح
+            تم حفظ الطلب بنجاح
           </h1>
           <p className="text-base text-muted">
-            احتفظي برقم الطلب التالي لمتابعة حالته وتأكيده عبر واتساب:
+            يرجى الاحتفاظ برقم الطلب التالي لمتابعة حالته وتأكيده عبر واتساب:
           </p>
           <p
             dir="ltr"
@@ -84,7 +84,7 @@ export function OrderConfirmationPage() {
               </p>
             )}
             <p className="pt-1 text-xs text-muted">
-              لا يبدأ التنفيذ إلا بعد تأكيد استلام العربون فعليًا عبر إنستاباي.
+              لا يبدأ التنفيذ إلا بعد تأكيد استلام العربون فعليا عبر إنستاباي.
             </p>
           </div>
         )}
@@ -110,7 +110,7 @@ export function OrderConfirmationPage() {
         </div>
 
         <p className="text-xs text-muted">
-          طلبك محفوظ في لوحة الإدارة حتى لو لم تفتحي واتساب الآن.
+          الطلب محفوظ في لوحة التحكم حتى لو لم يتم فتح واتساب الآن.
         </p>
       </div>
     </div>

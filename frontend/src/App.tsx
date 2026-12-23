@@ -58,7 +58,7 @@ const AdminSettingsPage = lazy(() =>
 function RouteFallback() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm font-medium text-muted">
-      جارٍ التحميل...
+      جار التحميل...
     </div>
   );
 }
@@ -67,7 +67,7 @@ function NotFoundPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center">
       <h1 className="text-3xl font-extrabold text-ink">الصفحة غير موجودة</h1>
-      <p className="mt-2 text-base text-muted">تأكدي من الرابط أو عودي إلى الصفحة الرئيسية.</p>
+      <p className="mt-2 text-base text-muted">يرجى التأكد من الرابط أو العودة إلى الصفحة الرئيسية.</p>
       <Link
         to="/"
         className="mt-6 inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark"

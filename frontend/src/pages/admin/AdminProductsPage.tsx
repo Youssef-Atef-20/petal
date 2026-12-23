@@ -54,6 +54,8 @@ export function AdminProductsPage() {
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ApiProduct | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = async () => {
     try {
@@ -65,7 +67,7 @@ export function AdminProductsPage() {
       setCategories(cRes.categories);
       setError(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تحميل المنتجات.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تحميل المنتجات.');
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export function AdminProductsPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'تعذّر تحميل المنتجات.');
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل المنتجات.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -142,7 +144,7 @@ export function AdminProductsPage() {
         images: [...prev.images, { ...uploaded, alt: prev.name || 'صورة منتج' }],
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذّر رفع الصورة.');
+      setError(err instanceof Error ? err.message : 'تعذر رفع الصورة.');
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -156,7 +158,7 @@ export function AdminProductsPage() {
 
     const price = Number(form.basePrice);
     if (!form.name.trim() || !form.slug.trim() || !form.category || Number.isNaN(price) || price < 0) {
-      setError('أدخلي اسم المنتج والرابط المختصر والفئة والسعر بشكل صحيح.');
+      setError('يرجى إدخال اسم المنتج والرابط المختصر والفئة والسعر بشكل صحيح.');
       return;
     }
 
@@ -193,7 +195,7 @@ export function AdminProductsPage() {
       setFormOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر حفظ المنتج.');
+      setError(err instanceof ApiError ? err.message : 'تعذر حفظ المنتج.');
     } finally {
       setSaving(false);
     }
@@ -208,7 +210,28 @@ export function AdminProductsPage() {
       });
       await loadData();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذّر تغيير حالة المنتج.');
+      setError(err instanceof ApiError ? err.message : 'تعذر تغيير حالة المنتج.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<{ ok: boolean; message: string }>(
+        `/api/admin/products/${deleteTarget._id}`,
+        { method: 'DELETE' },
+      );
+      setProducts((prev) => prev.filter((p) => p._id !== deleteTarget._id));
+      setSuccessMsg(res.message || `تم حذف «${deleteTarget.name}» بنجاح.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر حذف المنتج، يرجى المحاولة مرة أخرى.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -217,7 +240,7 @@ export function AdminProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">المنتجات</h1>
-          <p className="mt-1 text-sm text-muted">أضيفي منتجات جديدة أو عدّلي الأسعار والصور.</p>
+          <p className="mt-1 text-sm text-muted">إضافة منتجات جديدة أو تعديل الأسعار والصور.</p>
         </div>
         <button
           type="button"
@@ -303,7 +326,7 @@ export function AdminProductsPage() {
                 }}
                 className={fieldInputClass(false)}
               >
-                <option value="">اختاري الفئة...</option>
+                <option value="">اختيار الفئة...</option>
                 {categories.map((cat) => (
                   <option key={cat._id} value={cat._id}>
                     {cat.name}
@@ -399,7 +422,7 @@ export function AdminProductsPage() {
                 className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] border border-dashed border-maroon bg-surface-blush/50 px-4 text-sm font-bold text-maroon hover:bg-surface-blush"
               >
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                <span>{uploading ? 'جارٍ الرفع...' : 'رفع صورة جديدة'}</span>
+                <span>{uploading ? 'جار الرفع...' : 'رفع صورة جديدة'}</span>
               </label>
             </div>
           </div>
@@ -420,7 +443,7 @@ export function AdminProductsPage() {
               disabled={saving || uploading}
               className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
             >
-              {saving ? 'جارٍ الحفظ...' : 'حفظ المنتج'}
+              {saving ? 'جار الحفظ...' : 'حفظ المنتج'}
             </button>
             <button
               type="button"
@@ -433,7 +456,7 @@ export function AdminProductsPage() {
         </form>
       )}
 
-      {loading && <p className="text-sm text-muted">جارٍ التحميل...</p>}
+      {loading && <p className="text-sm text-muted">جار التحميل...</p>}
 
       {!loading && products.length === 0 && (
         <p className="rounded-[18px] border border-border bg-surface p-6 text-sm text-muted">
@@ -469,17 +492,68 @@ export function AdminProductsPage() {
                 </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => openEdit(product)}
-              aria-label={`تعديل ${product.name}`}
-              className="touch-target inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-border-strong bg-surface text-maroon hover:border-maroon hover:bg-surface-blush"
-            >
-              <Edit3 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => openEdit(product)}
+                aria-label={`تعديل ${product.name}`}
+                className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-border-strong bg-surface text-maroon hover:border-maroon hover:bg-surface-blush"
+              >
+                <Edit3 className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setSuccessMsg(null);
+                  setDeleteTarget(product);
+                }}
+                aria-label={`حذف ${product.name}`}
+                className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-danger/30 bg-danger-bg/60 text-danger hover:bg-danger-bg"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </article>
         ))}
       </div>
+
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-product-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-[20px] border border-border bg-surface p-6 shadow-xl">
+            <h2 id="delete-product-title" className="text-lg font-extrabold text-ink">
+              هل تريدون حذف «{deleteTarget.name}»؟
+            </h2>
+            <p className="text-sm leading-relaxed text-muted">
+              لن تتأثر أي طلبات مسجلة مسبقا لهذا المنتج؛ سيتم أرشفته مع الإبقاء على بيانات
+              الطلبات السابقة إذا طلب من قبل، أو حذفه نهائيا إذا لم يطلب.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] bg-danger px-4 text-sm font-bold text-white hover:bg-danger/90 disabled:opacity-60"
+              >
+                {deleting ? 'جار الحذف...' : 'نعم، حذف المنتج'}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-bold text-ink hover:bg-surface-warm"
+              >
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -75,7 +75,7 @@ export function checkOrderTransition(params: {
   if (to === 'deposit_confirmed' && depositPaid < depositDue) {
     return {
       allowed: false,
-      reason: 'لا يمكن تأكيد العربون قبل تسجيل استلام مبلغ العربون المطلوب كاملًا.',
+      reason: 'لا يمكن تأكيد العربون قبل تسجيل استلام مبلغ العربون المطلوب كاملا.',
     };
   }
 
@@ -114,7 +114,7 @@ export function calculateCancellationRefund(params: {
     return {
       refundable: true,
       refundAmount: Math.max(0, Math.round(params.depositPaid)),
-      note: 'الإلغاء قبل بدء التنفيذ: يحق للعميلة استرداد العربون كاملًا.',
+      note: 'الإلغاء قبل بدء التنفيذ: يحق للعميل استرداد العربون كاملا.',
     };
   }
   return {
@@ -196,7 +196,7 @@ export function buildWhatsappSummaryUrl(params: {
 }): string {
   const cleanNumber = params.whatsappNumber.replace(/\D/g, '');
   const message = [
-    `مرحبًا Petal، أود تأكيد طلبي رقم ${params.orderCode}`,
+    `مرحبا Petal، طلب تأكيد الطلب رقم ${params.orderCode}`,
     `منطقة التوصيل: ${params.zoneName}`,
     `الإجمالي: ${formatEGPArabic(params.total)}`,
     `العربون (٥٠٪ عبر إنستاباي): ${formatEGPArabic(params.depositDue)}`,

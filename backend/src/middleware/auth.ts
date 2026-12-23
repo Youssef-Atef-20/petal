@@ -166,7 +166,7 @@ export function requireCustomer(req: AuthedRequest, res: Response, next: NextFun
   if (!payload || payload.accountType !== 'customer' || !payload.mobile) {
     res.status(401).json({
       error: 'UNAUTHORIZED',
-      message: 'يلزم تسجيل الدخول أولًا للوصول إلى حسابك.',
+      message: 'يلزم تسجيل الدخول أولا للوصول إلى الحساب.',
     });
     return;
   }
@@ -212,7 +212,7 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
   if (!cookieToken || !headerToken) {
     res.status(403).json({
       error: 'CSRF_MISSING',
-      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاول مرة أخرى.',
+      message: 'فشل التحقق الأمني للطلب، يرجى تحديث الصفحة والمحاولة مرة أخرى.',
     });
     return;
   }
@@ -222,7 +222,7 @@ export function requireCsrf(req: Request, res: Response, next: NextFunction): vo
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     res.status(403).json({
       error: 'CSRF_INVALID',
-      message: 'فشل التحقق الأمني للطلب، حدّثي الصفحة وحاول مرة أخرى.',
+      message: 'فشل التحقق الأمني للطلب، يرجى تحديث الصفحة والمحاولة مرة أخرى.',
     });
     return;
   }
@@ -237,7 +237,7 @@ export const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'LOGIN_RATE_LIMITED',
-    message: 'محاولات دخول كثيرة، من فضلك انتظري قليلًا ثم حاول مرة أخرى.',
+    message: 'محاولات دخول كثيرة، يرجى الانتظار قليلا ثم المحاولة مرة أخرى.',
   },
 });
 
@@ -248,7 +248,7 @@ export const signupLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'SIGNUP_RATE_LIMITED',
-    message: 'محاولات إنشاء حساب كثيرة، من فضلك انتظري قليلًا ثم حاول مرة أخرى.',
+    message: 'محاولات إنشاء حساب كثيرة، يرجى الانتظار قليلا ثم المحاولة مرة أخرى.',
   },
 });
 
@@ -270,6 +270,6 @@ export const orderCreateLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     error: 'ORDER_RATE_LIMITED',
-    message: 'تم إرسال طلبات كثيرة خلال وقت قصير، انتظري قليلًا ثم حاول مرة أخرى.',
+    message: 'تم إرسال طلبات كثيرة خلال وقت قصير، يرجى الانتظار قليلا ثم المحاولة مرة أخرى.',
   },
 });
