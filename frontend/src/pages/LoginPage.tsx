@@ -298,7 +298,7 @@ export function LoginPage() {
 
             <FormField
               id="auth-mobile"
-              label="رقم الموبايل المصري"
+              label="رقم الموبايل"
               required
               error={signupErrors.mobile}
             >

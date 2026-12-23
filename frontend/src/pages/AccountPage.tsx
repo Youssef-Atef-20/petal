@@ -384,7 +384,7 @@ export function AccountPage() {
 
           <FormField
             id="acc-mobile"
-            label="رقم الموبايل المصري"
+            label="رقم الموبايل "
             required
             helper="تغيير رقم الموبايل يتطلب إدخال كلمة المرور الحالية."
           >
