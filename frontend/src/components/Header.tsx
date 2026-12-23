@@ -1,9 +1,10 @@
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { selectCartCount } from '../store/cartSlice';
 import { useAppSelector } from '../store/hooks';
 import { toArabicIndic } from '../utils/format';
+import { PetalLogo } from './PetalLogo';
 
 const NAV_LINKS = [
   { to: '/', label: 'الرئيسية', end: true },
@@ -57,9 +58,10 @@ export function Header() {
           <Link
             to="/"
             onClick={() => setMenuOpen(false)}
-            className="touch-target inline-flex items-center px-1 text-2xl font-semibold text-maroon sm:text-3xl"
+            className="touch-target inline-flex items-center gap-2 px-1 text-2xl font-semibold text-maroon sm:text-3xl"
             aria-label="Petal — الصفحة الرئيسية"
           >
+            <PetalLogo className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
             <span className="brand-wordmark">Petal</span>
           </Link>
         </div>
@@ -84,7 +86,7 @@ export function Header() {
           ))}
         </nav>
 
-        {/* Left side (RTL end): Search & Cart icons */}
+        {/* Left side (RTL end): Search, Cart, and Admin Login icons */}
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -114,6 +116,14 @@ export function Header() {
                 {toArabicIndic(cartCount)}
               </span>
             )}
+          </Link>
+
+          <Link
+            to="/admin/login"
+            aria-label="تسجيل الدخول"
+            className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[16px] text-ink transition-colors hover:bg-surface-blush"
+          >
+            <User className="h-5 w-5" aria-hidden="true" />
           </Link>
         </div>
       </div>

@@ -6,6 +6,8 @@ import {
   ORDER_STATUS_LABELS,
 } from '../domain/orders.js';
 import {
+  ADMIN_COOKIE_NAME,
+  CSRF_COOKIE_NAME,
   clearAuthCookies,
   loginLimiter,
   requireAdmin,
@@ -104,7 +106,14 @@ adminRouter.post('/auth/logout', requireCsrf, (_req: Request, res: Response) => 
 });
 
 adminRouter.get('/auth/me', requireAdmin, (req: AuthedRequest, res: Response) => {
-  res.json({ admin: req.admin });
+  let csrfToken = req.cookies?.[CSRF_COOKIE_NAME] as string | undefined;
+  if (!csrfToken) {
+    const token = req.cookies?.[ADMIN_COOKIE_NAME] as string | undefined;
+    if (token) {
+      csrfToken = setAuthCookies(res, token);
+    }
+  }
+  res.json({ admin: req.admin, csrfToken });
 });
 
 // Protect all remaining admin endpoints with JWT cookie + CSRF for mutations

@@ -16,7 +16,7 @@ import {
   updateQuantity,
 } from '../store/cartSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { toArabicIndic } from '../utils/format';
+import { optimizeImageUrl, toArabicIndic } from '../utils/format';
 
 export function CartPage() {
   const dispatch = useAppDispatch();
@@ -108,7 +108,15 @@ export function CartPage() {
                 to={`/product/${item.slug}`}
                 className="h-24 w-24 shrink-0 overflow-hidden rounded-[14px] bg-surface-warm"
               >
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                <img
+                  src={optimizeImageUrl(item.image, 200)}
+                  alt={item.name}
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               </Link>
 
               <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -157,7 +165,11 @@ export function CartPage() {
           <section className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
             <div className="flex items-start gap-3">
               <img
-                src="/images/gift-wrapping.jpg"
+                src="/images/gift-wrapping.webp"
+                width={64}
+                height={64}
+                loading="lazy"
+                decoding="async"
                 alt="نموذج تغليف هدية Petal مع شريط عنّابي وبطاقة إهداء"
                 className="h-16 w-16 shrink-0 rounded-[14px] object-cover"
               />

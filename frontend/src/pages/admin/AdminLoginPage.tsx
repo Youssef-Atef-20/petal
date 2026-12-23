@@ -1,8 +1,8 @@
-import { Lock } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiError, apiFetch } from '../../api/client';
+import { ApiError, apiFetch, setCsrfToken } from '../../api/client';
 import { FormField } from '../../components/FormField';
+import { PetalLogo } from '../../components/PetalLogo';
 import { fieldInputClass } from '../../utils/format';
 
 export function AdminLoginPage() {
@@ -11,6 +11,23 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ admin: { username: string }; csrfToken?: string }>('/api/admin/auth/me')
+      .then((res) => {
+        if (!active) return;
+        if (res.csrfToken) setCsrfToken(res.csrfToken);
+        navigate('/admin/orders', { replace: true });
+      })
+      .catch(() => {
+        if (active) setCheckingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -22,13 +39,14 @@ export function AdminLoginPage() {
 
     setLoading(true);
     try {
-      await apiFetch('/api/admin/auth/login', {
+      const res = await apiFetch<{ csrfToken?: string }>('/api/admin/auth/login', {
         method: 'POST',
         body: JSON.stringify({
           username: username.trim(),
           password,
         }),
       });
+      if (res.csrfToken) setCsrfToken(res.csrfToken);
       navigate('/admin/orders', { replace: true });
     } catch (err) {
       setError(
@@ -41,13 +59,19 @@ export function AdminLoginPage() {
     }
   };
 
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-svh w-full items-center justify-center bg-cream text-base font-semibold text-muted">
+        جارٍ التحقق من الجلسة...
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-svh w-full items-center justify-center bg-cream px-4 py-10">
       <div className="w-full max-w-md space-y-6 rounded-[20px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="space-y-2 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-blush text-maroon">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
+          <PetalLogo className="mx-auto h-11 w-11" />
           <p className="brand-wordmark text-3xl font-semibold text-maroon">Petal</p>
           <h1 className="text-xl font-extrabold text-ink">دخول لوحة الإدارة</h1>
           <p className="text-sm text-muted">هذه الصفحة مخصصة لمشغّلة المتجر فقط.</p>

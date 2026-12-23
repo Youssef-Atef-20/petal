@@ -1,22 +1,63 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { AdminLayout } from './layouts/AdminLayout';
 import { StoreLayout } from './layouts/StoreLayout';
-import { AdminCustomRequestsPage } from './pages/admin/AdminCustomRequestsPage';
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { AdminOrderDetailPage } from './pages/admin/AdminOrderDetailPage';
-import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
-import { AdminProductsPage } from './pages/admin/AdminProductsPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { AdminZonesPage } from './pages/admin/AdminZonesPage';
-import { CartPage } from './pages/CartPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { CustomDesignPage } from './pages/CustomDesignPage';
 import { HomePage } from './pages/HomePage';
-import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
-import { OrderTrackingPage } from './pages/OrderTrackingPage';
-import { PoliciesPage } from './pages/PoliciesPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { ShopPage } from './pages/ShopPage';
+
+const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })));
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+);
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+);
+const OrderConfirmationPage = lazy(() =>
+  import('./pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })),
+);
+const OrderTrackingPage = lazy(() =>
+  import('./pages/OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage })),
+);
+const CustomDesignPage = lazy(() =>
+  import('./pages/CustomDesignPage').then((m) => ({ default: m.CustomDesignPage })),
+);
+const PoliciesPage = lazy(() =>
+  import('./pages/PoliciesPage').then((m) => ({ default: m.PoliciesPage })),
+);
+
+const AdminLayout = lazy(() =>
+  import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })),
+);
+const AdminLoginPage = lazy(() =>
+  import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })),
+);
+const AdminOrdersPage = lazy(() =>
+  import('./pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage })),
+);
+const AdminOrderDetailPage = lazy(() =>
+  import('./pages/admin/AdminOrderDetailPage').then((m) => ({ default: m.AdminOrderDetailPage })),
+);
+const AdminCustomRequestsPage = lazy(() =>
+  import('./pages/admin/AdminCustomRequestsPage').then((m) => ({
+    default: m.AdminCustomRequestsPage,
+  })),
+);
+const AdminProductsPage = lazy(() =>
+  import('./pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage })),
+);
+const AdminZonesPage = lazy(() =>
+  import('./pages/admin/AdminZonesPage').then((m) => ({ default: m.AdminZonesPage })),
+);
+const AdminSettingsPage = lazy(() =>
+  import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
+);
+
+function RouteFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm font-medium text-muted">
+      جارٍ التحميل...
+    </div>
+  );
+}
 
 function NotFoundPage() {
   return (
@@ -36,33 +77,35 @@ function NotFoundPage() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Customer Storefront */}
-        <Route element={<StoreLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/shop" element={<ShopPage />} />
-          <Route path="/product/:slug" element={<ProductDetailPage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
-          <Route path="/track" element={<OrderTrackingPage />} />
-          <Route path="/custom-design" element={<CustomDesignPage />} />
-          <Route path="/policies" element={<PoliciesPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          {/* Customer Storefront */}
+          <Route element={<StoreLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/product/:slug" element={<ProductDetailPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
+            <Route path="/track" element={<OrderTrackingPage />} />
+            <Route path="/custom-design" element={<CustomDesignPage />} />
+            <Route path="/policies" element={<PoliciesPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
 
-        {/* Admin Login & Protected Shell */}
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="/admin/orders" replace />} />
-          <Route path="orders" element={<AdminOrdersPage />} />
-          <Route path="orders/:orderId" element={<AdminOrderDetailPage />} />
-          <Route path="custom-requests" element={<AdminCustomRequestsPage />} />
-          <Route path="products" element={<AdminProductsPage />} />
-          <Route path="delivery-zones" element={<AdminZonesPage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
-        </Route>
-      </Routes>
+          {/* Admin Login & Protected Shell */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="/admin/orders" replace />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="orders/:orderId" element={<AdminOrderDetailPage />} />
+            <Route path="custom-requests" element={<AdminCustomRequestsPage />} />
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="delivery-zones" element={<AdminZonesPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

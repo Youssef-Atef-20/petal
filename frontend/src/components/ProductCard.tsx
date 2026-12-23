@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ApiProduct } from '../api/client';
-import { formatLeadTime } from '../utils/format';
+import { formatLeadTime, optimizeImageUrl } from '../utils/format';
 import { Price } from './Price';
 
 interface ProductCardProps {
@@ -19,7 +19,8 @@ export function ProductCard({ product }: ProductCardProps) {
         ? 'مجات استراس'
         : 'اكسسوارات يدوية';
 
-  const imageUrl = product.images[0]?.url || '/images/hero-petal.jpg';
+  const rawUrl = product.images[0]?.url || '/images/hero-petal.jpg';
+  const imageUrl = optimizeImageUrl(rawUrl, 500);
   const imageAlt = product.images[0]?.alt || product.name;
 
   return (
@@ -32,7 +33,10 @@ export function ProductCard({ product }: ProductCardProps) {
           <img
             src={imageUrl}
             alt={imageAlt}
+            width={600}
+            height={600}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {product.badge && (

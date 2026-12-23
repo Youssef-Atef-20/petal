@@ -1,5 +1,11 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
 function getCsrfCookie(): string | null {
   const match = document.cookie.match(/(?:^|;\s*)petal_csrf=([^;]+)/);
   return match?.[1] ? decodeURIComponent(match[1]) : null;
@@ -28,7 +34,7 @@ export async function apiFetch<T>(
   }
 
   if (method !== 'GET' && method !== 'HEAD') {
-    const csrf = getCsrfCookie();
+    const csrf = inMemoryCsrfToken ?? getCsrfCookie();
     if (csrf && !headers.has('X-CSRF-Token')) {
       headers.set('X-CSRF-Token', csrf);
     }
@@ -41,8 +47,12 @@ export async function apiFetch<T>(
   });
 
   const payload = (await response.json().catch(() => null)) as
-    | { error?: string; message?: string }
+    | { error?: string; message?: string; csrfToken?: string }
     | null;
+
+  if (payload && typeof payload.csrfToken === 'string') {
+    inMemoryCsrfToken = payload.csrfToken;
+  }
 
   if (!response.ok) {
     throw new ApiError(

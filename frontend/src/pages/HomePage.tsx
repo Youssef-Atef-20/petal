@@ -76,7 +76,13 @@ export function HomePage() {
 
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-warm lg:col-span-6 lg:aspect-auto lg:h-full lg:min-h-[420px]">
             <img
-              src="/images/hero-petal.jpg"
+              src="/images/hero-petal-960.webp"
+              srcSet="/images/hero-petal-480.webp 480w, /images/hero-petal-960.webp 960w"
+              sizes="(max-width: 1023px) 100vw, 50vw"
+              width={960}
+              height={600}
+              fetchPriority="high"
+              decoding="async"
               alt="تشكيلة اكسسوارات يدوية من اللؤلؤ والمخمل مع مج مزين بالاستراس على قماش كريمي"
               className="h-full w-full object-cover"
             />
@@ -99,7 +105,11 @@ export function HomePage() {
             className="group relative flex min-h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:col-span-7"
           >
             <img
-              src="/images/accessory-bracelet.jpg"
+              src="/images/accessory-bracelet.webp"
+              width={600}
+              height={600}
+              loading="lazy"
+              decoding="async"
               alt="اكسسوارات يدوية من اللؤلؤ والكريستال"
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
@@ -118,7 +128,11 @@ export function HomePage() {
             className="group relative flex min-h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:col-span-5"
           >
             <img
-              src="/images/rhinestone-mug.jpg"
+              src="/images/rhinestone-mug.webp"
+              width={600}
+              height={600}
+              loading="lazy"
+              decoding="async"
               alt="مجات سيراميك مزينة بالاستراس"
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />

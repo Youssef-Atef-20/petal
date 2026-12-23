@@ -77,3 +77,24 @@ export function formatLeadTime(minDays: number, maxDays: number): string {
 export function isMongoObjectId(id: string): boolean {
   return /^[a-f\d]{24}$/i.test(id);
 }
+
+/**
+ * Optimizes Cloudinary image URLs with f_auto,q_auto,w_<width>,c_limit
+ * and maps local /images/*.jpg assets to their compressed .webp equivalents.
+ */
+export function optimizeImageUrl(url: string, width = 600): string {
+  if (!url) return '/images/hero-petal-480.webp';
+  if (url.includes('res.cloudinary.com') && url.includes('/image/upload/')) {
+    const marker = '/image/upload/';
+    const idx = url.indexOf(marker);
+    const after = url.slice(idx + marker.length);
+    if (after.startsWith('f_auto') || after.startsWith('q_auto')) {
+      return url;
+    }
+    return `${url.slice(0, idx + marker.length)}f_auto,q_auto,w_${width},c_limit/${after}`;
+  }
+  if (url.startsWith('/images/') && url.endsWith('.jpg')) {
+    return url.replace(/\.jpg$/, '.webp');
+  }
+  return url;
+}

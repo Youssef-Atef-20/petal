@@ -2,12 +2,18 @@ export function getEnv() {
   const nodeEnv = process.env.NODE_ENV ?? 'development';
   const isProduction = nodeEnv === 'production';
 
-  const sameSiteRaw = (process.env.COOKIE_SAME_SITE ?? 'lax').toLowerCase();
+  const sameSiteEnv = process.env.COOKIE_SAME_SITE?.toLowerCase();
   const cookieSameSite: 'lax' | 'strict' | 'none' =
-    sameSiteRaw === 'strict' || sameSiteRaw === 'none' ? sameSiteRaw : 'lax';
+    sameSiteEnv === 'strict' || sameSiteEnv === 'none' || sameSiteEnv === 'lax'
+      ? sameSiteEnv
+      : isProduction
+        ? 'none'
+        : 'lax';
 
   const cookieSecure =
-    isProduction || (process.env.COOKIE_SECURE ?? 'false').toLowerCase() === 'true';
+    isProduction ||
+    cookieSameSite === 'none' ||
+    (process.env.COOKIE_SECURE ?? 'false').toLowerCase() === 'true';
 
   return {
     nodeEnv,

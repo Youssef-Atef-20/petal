@@ -7,7 +7,7 @@ import { Price } from '../components/Price';
 import { QuantitySelector } from '../components/QuantitySelector';
 import { addItem, type SelectedOptionSummary } from '../store/cartSlice';
 import { useAppDispatch } from '../store/hooks';
-import { fieldInputClass, formatLeadTime } from '../utils/format';
+import { fieldInputClass, formatLeadTime, optimizeImageUrl } from '../utils/format';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -178,8 +178,11 @@ export function ProductDetailPage() {
         <div className="space-y-3 lg:col-span-6">
           <div className="aspect-square w-full overflow-hidden rounded-[20px] border border-border bg-surface-warm shadow-[var(--shadow-card)]">
             <img
-              src={images[selectedImage]?.url ?? images[0]?.url}
+              src={optimizeImageUrl(images[selectedImage]?.url ?? images[0]?.url ?? '', 900)}
               alt={images[selectedImage]?.alt || product.name}
+              width={600}
+              height={600}
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>
@@ -196,7 +199,15 @@ export function ProductDetailPage() {
                     selectedImage === idx ? 'border-maroon' : 'border-border'
                   }`}
                 >
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={optimizeImageUrl(img.url, 160)}
+                    alt=""
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
