@@ -5,6 +5,7 @@ import { Price } from '../../components/Price';
 import { StatusPill } from '../../components/StatusPill';
 import { fieldInputClass } from '../../utils/format';
 import type { PillTone } from '../../utils/orderStatus';
+import { customRequestWhatsappUrl } from '../../utils/orderWhatsapp';
 
 const STATUS_LABELS: Record<ApiCustomRequest['status'], string> = {
   new: 'جديد',
@@ -119,15 +120,6 @@ export function AdminCustomRequestsPage() {
     }
   };
 
-  const whatsappQuoteUrl = (req: ApiCustomRequest) => {
-    const digits = req.mobile.replace(/\D/g, '');
-    const number = digits.startsWith('20') ? digits : `20${digits.replace(/^0/, '')}`;
-    const text =
-      req.quotedPrice !== undefined
-        ? `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal: السعر المقترح ${req.quotedPrice} ج.م.، العربون ${req.quotedDeposit ?? ''} ج.م.، ومدة التنفيذ ${req.quotedLeadTime ?? ''}. ${req.quoteNote ?? ''}`
-        : `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal.`;
-    return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-  };
 
   if (selected) {
     const req = selected;
@@ -411,13 +403,13 @@ export function AdminCustomRequestsPage() {
                     </p>
                   )}
                   <a
-                    href={whatsappQuoteUrl(req)}
+                    href={customRequestWhatsappUrl(req)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-success/40 bg-success-bg px-4 text-sm font-bold text-success hover:border-success"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>إرسال على واتساب</span>
+                    <span>إرسال تحديث الحالة على واتساب</span>
                   </a>
                   {req.status === 'new' && (
                     <p className="text-center text-xs text-muted">

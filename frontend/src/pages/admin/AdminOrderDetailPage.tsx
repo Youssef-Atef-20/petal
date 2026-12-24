@@ -1,10 +1,11 @@
-import { ArrowRight, CheckCircle2, Play, Truck, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, MessageCircle, Play, Truck, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiFetch, type AdminOrder } from '../../api/client';
 import { Price } from '../../components/Price';
 import { StatusPill } from '../../components/StatusPill';
 import { orderStatusTone } from '../../utils/orderStatus';
+import { orderWhatsappUrl } from '../../utils/orderWhatsapp';
 
 export function AdminOrderDetailPage() {
   const { orderId } = useParams();
@@ -339,6 +340,16 @@ export function AdminOrderDetailPage() {
                 {order.cancellationRefundNote && <p>{order.cancellationRefundNote}</p>}
               </div>
             )}
+
+            <a
+              href={orderWhatsappUrl(order)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-success/40 bg-success-bg px-4 text-sm font-bold text-success hover:border-success"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>إرسال تحديث الحالة على واتساب</span>
+            </a>
 
             {canCancel && (
               <div className="border-t border-border pt-3">
