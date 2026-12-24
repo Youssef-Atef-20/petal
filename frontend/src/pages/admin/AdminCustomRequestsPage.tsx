@@ -1,20 +1,30 @@
+import { ArrowRight, CheckCircle2, Eye, MessageCircle, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch, type ApiCustomRequest } from '../../api/client';
 import { Price } from '../../components/Price';
 import { StatusPill } from '../../components/StatusPill';
 import { fieldInputClass } from '../../utils/format';
+import type { PillTone } from '../../utils/orderStatus';
 
 const STATUS_LABELS: Record<ApiCustomRequest['status'], string> = {
   new: 'جديد',
-  quoted: 'تم التسعير',
-  accepted: 'الزبون وافق على السعر',
+  quoted: 'تم التسعير وبانتظار رد الزبون',
+  accepted: 'الزبون وافق، بانتظار العربون',
   rejected: 'مرفوض',
+};
+
+const STATUS_TONES: Record<ApiCustomRequest['status'], PillTone> = {
+  new: 'amber',
+  quoted: 'orange',
+  accepted: 'success',
+  rejected: 'danger',
 };
 
 export function AdminCustomRequestsPage() {
   const [requests, setRequests] = useState<ApiCustomRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [quotedPrice, setQuotedPrice] = useState('');
   const [quotedDeposit, setQuotedDeposit] = useState('');
@@ -54,6 +64,8 @@ export function AdminCustomRequestsPage() {
     };
   }, []);
 
+  const selected = requests.find((req) => req._id === selectedId) ?? null;
+
   const startQuote = (req: ApiCustomRequest) => {
     setEditingId(req._id);
     setQuotedPrice(req.quotedPrice !== undefined ? String(req.quotedPrice) : '');
@@ -62,7 +74,7 @@ export function AdminCustomRequestsPage() {
     setQuoteNote(req.quoteNote ?? '');
   };
 
-  const saveQuote = async (id: string, status: 'quoted' | 'accepted' | 'rejected') => {
+  const saveQuote = async (id: string, status: 'quoted' | 'rejected') => {
     setSaving(true);
     setError(null);
     try {
@@ -95,6 +107,257 @@ export function AdminCustomRequestsPage() {
     return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   };
 
+  if (selected) {
+    const req = selected;
+    const remainder =
+      req.quotedPrice !== undefined && req.quotedDeposit !== undefined
+        ? Math.max(0, req.quotedPrice - req.quotedDeposit)
+        : undefined;
+
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedId(null);
+                setEditingId(null);
+              }}
+              aria-label="العودة إلى قائمة طلبات التصميم الخاص"
+              className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-border-strong bg-surface text-ink hover:border-maroon"
+            >
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div>
+              <p className="text-xs text-muted">تفاصيل طلب التصميم الخاص</p>
+              <h1 className="text-2xl font-extrabold text-maroon">{req.customerName}</h1>
+            </div>
+          </div>
+          <StatusPill label={STATUS_LABELS[req.status]} tone={STATUS_TONES[req.status]} />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-[14px] border border-danger/25 bg-danger-bg p-3 text-sm font-semibold text-danger"
+          >
+            {error}
+          </div>
+        )}
+
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <section className="space-y-2 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-bold text-ink">بيانات العميل</h2>
+              <p className="text-sm text-ink">الاسم: {req.customerName}</p>
+              <p className="text-sm text-ink">
+                الهاتف: <span dir="ltr">{req.mobile}</span>
+              </p>
+              <p className="text-sm text-ink">
+                تاريخ الطلب:{' '}
+                {new Date(req.createdAt).toLocaleString('ar-EG', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </p>
+              <p className="text-sm font-semibold text-muted">
+                {req.customerId
+                  ? 'عنده حساب، السعر هيوصله في الإشعارات وحسابه'
+                  : 'ضيف من غير حساب، ابعت السعر على واتساب'}
+              </p>
+            </section>
+
+            <section className="space-y-3 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-bold text-ink">وصف التصميم المطلوب</h2>
+              <p className="text-sm leading-relaxed text-ink">{req.description}</p>
+              {req.referenceImageUrls.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {req.referenceImageUrls.map((url, idx) => (
+                    <a
+                      key={url}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block h-24 w-24 overflow-hidden rounded-[12px] border border-border"
+                    >
+                      <img
+                        src={url}
+                        alt={`صورة مرجعية ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="space-y-4 lg:col-span-5">
+            <section className="space-y-3 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-bold text-ink">المبالغ وحالة العربون</h2>
+              {req.quotedPrice !== undefined ? (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">السعر المقترح</span>
+                    <Price amount={req.quotedPrice} className="text-ink" />
+                  </div>
+                  {req.quotedDeposit !== undefined && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted">العربون المطلوب عبر إنستاباي</span>
+                      <Price amount={req.quotedDeposit} className="text-maroon" />
+                    </div>
+                  )}
+                  {remainder !== undefined && (
+                    <div className="flex justify-between border-t border-border pt-2 text-sm">
+                      <span className="text-muted">المتبقي عند الاستلام</span>
+                      <Price amount={remainder} className="text-ink" />
+                    </div>
+                  )}
+                  {req.quotedLeadTime && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted">مدة التنفيذ</span>
+                      <span className="font-semibold text-ink">{req.quotedLeadTime}</span>
+                    </div>
+                  )}
+                  {req.quoteNote && (
+                    <p className="rounded-[14px] border border-blush bg-surface-blush p-3 text-sm text-ink">
+                      ملحوظة للزبون: {req.quoteNote}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-muted">
+                  لسه ما اتسعرش. حدد السعر والعربون والمدة من الخطوة التالية.
+                </p>
+              )}
+            </section>
+
+            <section className="space-y-3 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-bold text-ink">الخطوة التالية</h2>
+
+              {editingId === req._id ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="space-y-1 text-sm font-semibold text-ink">
+                      السعر (ج.م.)
+                      <input
+                        type="number"
+                        min={0}
+                        value={quotedPrice}
+                        onChange={(e) => setQuotedPrice(e.target.value)}
+                        placeholder="مثال: ٣٠٠"
+                        className={fieldInputClass(false)}
+                      />
+                    </label>
+                    <label className="space-y-1 text-sm font-semibold text-ink">
+                      العربون (ج.م.)
+                      <input
+                        type="number"
+                        min={0}
+                        value={quotedDeposit}
+                        onChange={(e) => setQuotedDeposit(e.target.value)}
+                        placeholder="مثال: ١٥٠"
+                        className={fieldInputClass(false)}
+                      />
+                    </label>
+                    <label className="space-y-1 text-sm font-semibold text-ink">
+                      مدة التنفيذ
+                      <input
+                        type="text"
+                        value={quotedLeadTime}
+                        onChange={(e) => setQuotedLeadTime(e.target.value)}
+                        placeholder="مثال: ٥ أيام"
+                        className={fieldInputClass(false)}
+                      />
+                    </label>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={quoteNote}
+                    onChange={(e) => setQuoteNote(e.target.value)}
+                    placeholder="ملحوظة للزبون مع السعر (اختياري)"
+                    className={fieldInputClass(false)}
+                  />
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void saveQuote(req._id, 'quoted')}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>إرسال السعر للزبون</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-ink hover:border-maroon"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {req.status !== 'rejected' && (
+                    <button
+                      type="button"
+                      onClick={() => startQuote(req)}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark"
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {req.status === 'quoted'
+                          ? 'تعديل السعر وإعادة إرساله'
+                          : req.status === 'accepted'
+                            ? 'تعديل السعر'
+                            : 'تسعير وإرسال للزبون'}
+                      </span>
+                    </button>
+                  )}
+                  <a
+                    href={whatsappQuoteUrl(req)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-success/40 bg-success-bg px-4 text-sm font-bold text-success hover:border-success"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>إرسال على واتساب</span>
+                  </a>
+                  {req.status === 'new' && (
+                    <p className="text-center text-xs text-muted">
+                      بعد إرسال السعر، الزبون يقدر يوافق أو يرفض من حسابه، وهيوصلك إشعار بقراره.
+                    </p>
+                  )}
+                  {req.status === 'quoted' && (
+                    <p className="text-center text-xs text-muted">
+                      السعر اتبعت وبانتظار رد الزبون بالموافقة أو الرفض.
+                    </p>
+                  )}
+                  {req.status === 'accepted' && (
+                    <p className="text-center text-xs text-muted">
+                      الزبون وافق على السعر. التنفيذ يبدأ بعد وصول العربون وتأكيده على واتساب.
+                    </p>
+                  )}
+                  {req.status !== 'rejected' && req.status !== 'accepted' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void saveQuote(req._id, 'rejected')}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-danger/30 bg-danger-bg px-4 text-sm font-bold text-danger disabled:opacity-50"
+                    >
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>رفض الطلب</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -106,7 +369,10 @@ export function AdminCustomRequestsPage() {
 
       {loading && <p className="text-sm text-muted">جار التحميل...</p>}
       {error && (
-        <div role="alert" className="rounded-[14px] border border-danger/25 bg-danger-bg p-4 text-sm text-danger">
+        <div
+          role="alert"
+          className="rounded-[14px] border border-danger/25 bg-danger-bg p-4 text-sm text-danger"
+        >
           {error}
         </div>
       )}
@@ -116,157 +382,94 @@ export function AdminCustomRequestsPage() {
         </p>
       )}
 
-      <div className="space-y-4">
-        {requests.map((req) => (
-          <article
-            key={req._id}
-            className="space-y-3 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-ink">{req.customerName}</h2>
-                <p dir="ltr" className="text-start text-sm text-muted">
-                  {req.mobile}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-muted">
-                  {req.customerId
-                    ? 'عنده حساب، السعر هيوصله في الإشعارات وحسابه'
-                    : 'ضيف من غير حساب، ابعت السعر على واتساب'}
-                </p>
-              </div>
-              <StatusPill
-                label={STATUS_LABELS[req.status]}
-                tone={
-                  req.status === 'accepted'
-                    ? 'success'
-                    : req.status === 'rejected'
-                      ? 'danger'
-                      : req.status === 'quoted'
-                        ? 'warning'
-                        : 'info'
-                }
-              />
-            </div>
-
-            <p className="text-sm leading-relaxed text-ink">{req.description}</p>
-
-            {req.referenceImageUrls.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {req.referenceImageUrls.map((url, idx) => (
-                  <a
-                    key={url}
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block h-20 w-20 overflow-hidden rounded-[12px] border border-border"
+      {requests.length > 0 && (
+        <>
+          <div className="space-y-3 md:hidden">
+            {requests.map((req) => (
+              <article
+                key={req._id}
+                className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-base font-extrabold text-maroon">{req.customerName}</p>
+                    <p dir="ltr" className="text-start text-sm text-muted">
+                      {req.mobile}
+                    </p>
+                  </div>
+                  <StatusPill label={STATUS_LABELS[req.status]} tone={STATUS_TONES[req.status]} />
+                </div>
+                <p className="line-clamp-2 text-sm text-ink">{req.description}</p>
+                <div className="flex items-center justify-between border-t border-border pt-3">
+                  <div className="text-sm">
+                    <span className="text-muted">السعر: </span>
+                    {req.quotedPrice !== undefined ? (
+                      <Price amount={req.quotedPrice} className="text-ink" />
+                    ) : (
+                      <span className="font-semibold text-ink">لسه ما اتسعرش</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(req._id)}
+                    className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[14px] bg-maroon px-4 text-sm font-bold text-white"
                   >
-                    <img
-                      src={url}
-                      alt={`صورة مرجعية ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                  </a>
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    <span>فتح الطلب</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:block">
+            <table className="w-full min-w-[680px] text-start text-sm">
+              <thead className="border-b border-border bg-surface-warm/70 text-ink">
+                <tr>
+                  <th className="px-4 py-3 text-start font-bold">العميل</th>
+                  <th className="px-4 py-3 text-start font-bold">الهاتف</th>
+                  <th className="px-4 py-3 text-start font-bold">الحالة</th>
+                  <th className="px-4 py-3 text-start font-bold">السعر المقترح</th>
+                  <th className="px-4 py-3 text-start font-bold">إجراء</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requests.map((req) => (
+                  <tr key={req._id} className="border-b border-border last:border-b-0">
+                    <td className="px-4 py-3 font-semibold text-ink">{req.customerName}</td>
+                    <td className="px-4 py-3 text-muted">
+                      <span dir="ltr">{req.mobile}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill
+                        label={STATUS_LABELS[req.status]}
+                        tone={STATUS_TONES[req.status]}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      {req.quotedPrice !== undefined ? (
+                        <Price amount={req.quotedPrice} className="text-ink" />
+                      ) : (
+                        <span className="text-muted">لسه ما اتسعرش</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(req._id)}
+                        className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[14px] border border-border-strong bg-surface px-4 text-sm font-bold text-maroon hover:border-maroon hover:bg-surface-blush"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <span>فتح الطلب</span>
+                      </button>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            )}
-
-            {req.quotedPrice !== undefined && (
-              <div className="flex flex-wrap gap-4 rounded-[14px] bg-cream p-3 text-sm">
-                <span>
-                  السعر المقترح: <Price amount={req.quotedPrice} className="text-maroon" />
-                </span>
-                {req.quotedDeposit !== undefined && (
-                  <span>
-                    العربون: <Price amount={req.quotedDeposit} className="text-ink" />
-                  </span>
-                )}
-                {req.quotedLeadTime && <span>المدة: {req.quotedLeadTime}</span>}
-                {req.quoteNote && <span className="w-full text-muted">{req.quoteNote}</span>}
-              </div>
-            )}
-
-            {editingId === req._id ? (
-              <div className="space-y-3 border-t border-border pt-3">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <input
-                    type="number"
-                    min={0}
-                    value={quotedPrice}
-                    onChange={(e) => setQuotedPrice(e.target.value)}
-                    placeholder="السعر (ج.م.)"
-                    className={fieldInputClass(false)}
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={quotedDeposit}
-                    onChange={(e) => setQuotedDeposit(e.target.value)}
-                    placeholder="العربون (ج.م.)"
-                    className={fieldInputClass(false)}
-                  />
-                  <input
-                    type="text"
-                    value={quotedLeadTime}
-                    onChange={(e) => setQuotedLeadTime(e.target.value)}
-                    placeholder="المدة (مثال: ٥ أيام)"
-                    className={fieldInputClass(false)}
-                  />
-                </div>
-                <textarea
-                  rows={2}
-                  value={quoteNote}
-                  onChange={(e) => setQuoteNote(e.target.value)}
-                  placeholder="ملحوظة للزبون مع السعر (اختياري)"
-                  className={fieldInputClass(false)}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void saveQuote(req._id, 'quoted')}
-                    className="min-h-11 rounded-[14px] bg-maroon px-4 text-sm font-bold text-white"
-                  >
-                    إرسال السعر للزبون
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void saveQuote(req._id, 'rejected')}
-                    className="min-h-11 rounded-[14px] bg-danger-bg px-4 text-sm font-bold text-danger"
-                  >
-                    رفض
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className="min-h-11 rounded-[14px] border border-border-strong px-4 text-sm font-semibold text-ink"
-                  >
-                    إلغاء
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => startQuote(req)}
-                  className="min-h-11 rounded-[14px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
-                >
-                  {req.status === 'quoted' ? 'تعديل السعر وإعادة إرساله' : 'تسعير وإرسال للزبون'}
-                </button>
-                <a
-                  href={whatsappQuoteUrl(req)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-[14px] border border-success/40 bg-success-bg px-4 text-sm font-bold text-success hover:border-success"
-                >
-                  إرسال على واتساب
-                </a>
-              </div>
-            )}
-          </article>
-        ))}
-      </div>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
