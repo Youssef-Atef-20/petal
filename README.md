@@ -1,20 +1,47 @@
+<div align="center">
+
+<img src="frontend/public/logo-petal.webp" alt="Petal logo" width="120" />
+
 # Petal
 
-Petal is a handmade accessories and gifts store made to order in Mansoura, Egypt.
+### Handmade Accessories & Gifts
 
-Every piece is made after the order is confirmed, so customers can choose a ready design, ask for a small change such as a color, size, or name, or request a fully custom piece from a photo or idea.
+Made to order in Mansoura, Egypt
 
-**Live store:** https://petal-yg.vercel.app/  
-**Facebook:** https://facebook.com/share/1QKgPxpRPH  
-**WhatsApp:** https://wa.me/201220959259
+[![Live Store](https://img.shields.io/badge/Live_Store-petal--yg.vercel.app-5E1F2E?style=for-the-badge)](https://petal-yg.vercel.app/)
+[![Facebook](https://img.shields.io/badge/Facebook-Petal_Handmade-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://facebook.com/share/1QKgPxpRPH)
+[![WhatsApp](https://img.shields.io/badge/WhatsApp-Chat_with_us-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/201220959259)
+
+<img src="frontend/public/images/hero-petal-960.webp" alt="Petal handmade collection" width="820" />
+
+</div>
+
+---
+
+## About Petal
+
+Petal is a small handmade store that starts from zero. Every piece is made after the order is confirmed, so customers can choose a ready design, ask for a small change such as a color, size, or name, or request a fully custom piece from a photo or idea.
+
+The catalog is open by design. New categories are added from the admin panel and appear in the shop as their own independent category, next to the existing ones, so the store can grow beyond its first handmade lines.
+
+<div align="center">
+
+|  |  |  |
+| :---: | :---: | :---: |
+| <img src="frontend/public/images/accessory-bracelet.webp" alt="Handmade bracelet" width="260" /> | <img src="frontend/public/images/accessory-necklace.webp" alt="Handmade necklace" width="260" /> | <img src="frontend/public/images/rhinestone-mug.webp" alt="Rhinestone mug" width="260" /> |
+| Handmade accessories | Made to order | Gifts with a personal touch |
+
+</div>
 
 ## How ordering works
 
-1. Browse the shop and add pieces to the cart.
-2. Check out as a guest or with an account.
-3. Confirm the order on WhatsApp with a ready-made message.
-4. Pay a 50% deposit through InstaPay before production starts.
-5. Pay the rest on delivery, anywhere inside Mansoura.
+| Step | What happens |
+| :---: | :--- |
+| 1 | Browse the shop and add pieces to the cart |
+| 2 | Check out as a guest or with an account |
+| 3 | Confirm the order on WhatsApp with a ready-made message |
+| 4 | Pay a 50% deposit through InstaPay before production starts |
+| 5 | Pay the rest on delivery, anywhere inside Mansoura |
 
 Delivery fees depend on the area inside Mansoura. Gift wrapping is available as a paid extra, and a gift message card is free.
 
@@ -40,13 +67,23 @@ Delivery fees depend on the area inside Mansoura. Gift wrapping is available as 
 
 The store is operated day to day by its owner from a simple Arabic, mobile-first admin panel: orders, products, categories, delivery areas and fees, weekly capacity, custom requests, and store settings.
 
-New categories can be added from the admin panel and appear in the shop as their own independent category, next to the existing ones. Products, prices, and photos are managed there too, so the catalog can grow beyond the first handmade lines.
+Order statuses are clear from start to finish:
 
-Order statuses are clear from start to finish: awaiting confirmation, awaiting deposit, deposit confirmed, in production, ready, out for delivery, and delivered.
+`Awaiting confirmation` → `Awaiting deposit` → `Deposit confirmed` → `In production` → `Ready` → `Out for delivery` → `Delivered`
 
 ## Built with
 
-React, TypeScript, Tailwind CSS, Express, MongoDB, and Cloudinary for product photos. Deployed on Vercel.
+<div align="center">
+
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?style=flat-square&logo=cloudinary&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+</div>
 
 The whole website runs at zero cost: no paid domain, no paid hosting, and no service that needs a payment card.
 
@@ -72,6 +109,16 @@ The store runs on http://localhost:3001 and the API on http://localhost:4000.
 
 ## Before launch
 
-- Replace demo product photos with real photos of the actual pieces
-- Enter final prices, delivery areas and fees, weekly capacity, and InstaPay details from the admin panel
-- Confirm samples, production time, and packaging
+- [ ] Replace demo product photos with real photos of the actual pieces
+- [ ] Enter final prices, delivery areas and fees, weekly capacity, and InstaPay details from the admin panel
+- [ ] Confirm samples, production time, and packaging
+
+---
+
+<div align="center">
+
+**Petal** · Handmade with care in Mansoura
+
+[Live store](https://petal-yg.vercel.app/) · [Facebook](https://facebook.com/share/1QKgPxpRPH) · [WhatsApp](https://wa.me/201220959259)
+
+</div>
