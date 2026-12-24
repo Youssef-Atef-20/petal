@@ -73,8 +73,8 @@ export const STORE_CONFIG = {
   acceptingOrders: true,
   weeklyCapacityLabel: 'متاح لاستقبال طلبات هذا الأسبوع (قيمة تجريبية قابلة للتعديل)',
   defaultProductionWindow: '٣ إلى ٥ أيام عمل بعد تأكيد العربون',
-  whatsappNumber: '201000000000',
-  facebookUrl: 'https://www.facebook.com/',
+  whatsappNumber: '201220959259',
+  facebookUrl: 'https://facebook.com/share/1QKgPxpRPH',
   policyVersion: 'v0.3-draft',
   seedNotice:
     'تنبيه: الأسعار ومناطق التوصيل ورسومها ومدد التنفيذ المعروضة هي بيانات تجريبية قابلة للتعديل لاحقا من لوحة الإدارة وليست نهائية.',

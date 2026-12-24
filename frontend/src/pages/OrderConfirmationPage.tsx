@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { CopyOrderCode } from '../components/CopyOrderCode';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
-import { STORE_CONFIG } from '../data/seed';
 
 interface StoredOrderConfirmation {
   orderCode: string;
@@ -34,7 +33,7 @@ export function OrderConfirmationPage() {
   const displayOrderNumber = orderNumber ?? '';
   const whatsappUrl =
     order?.whatsappUrl ??
-    `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+    `https://wa.me/201220959259?text=${encodeURIComponent(
       `مرحبا Petal، طلب تأكيد الطلب رقم ${displayOrderNumber}`,
     )}`;
 
