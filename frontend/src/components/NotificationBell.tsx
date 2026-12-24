@@ -1,5 +1,6 @@
 import { Bell, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, type ApiNotification } from '../api/client';
 
@@ -17,6 +18,28 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number } | null>(null);
+
+  // القائمة بتترسم في آخر الصفحة (portal) لأن الهيدر فيه backdrop-blur،
+  // وده بيخلي أي عنصر fixed جواه يتموضع بالنسبة للهيدر مش الشاشة فيتقطع.
+  const toggleOpen = () => {
+    if (!open && buttonRef.current && window.innerWidth >= 640) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      const width = 352;
+      const left =
+        align === 'start' ? rect.left : rect.right - width;
+      setPanelPos({
+        top: rect.bottom + 8,
+        left: Math.min(Math.max(8, left), window.innerWidth - width - 8),
+      });
+    } else {
+      setPanelPos(null);
+    }
+    setOpen((prev) => !prev);
+    void load();
+  };
 
   const load = useCallback(async () => {
     try {
@@ -39,7 +62,12 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
   useEffect(() => {
     if (!open) return;
     const onClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        !(panelRef.current && panelRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -81,13 +109,11 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={unreadCount > 0 ? `الإشعارات، ${unreadCount} غير مقروء` : 'الإشعارات'}
         aria-expanded={open}
-        onClick={() => {
-          setOpen((prev) => !prev);
-          void load();
-        }}
+        onClick={toggleOpen}
         className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-[14px] border border-border bg-surface text-ink hover:border-maroon hover:text-maroon"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
@@ -98,18 +124,21 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
         )}
       </button>
 
-      {open && (
-        <>
+      {open &&
+        createPortal(
+          <>
           {/* على الموبايل القائمة بتتفتح من تحت بعرض الشاشة كله حتى لا تتقطع،
               وعلى الشاشات الأكبر قائمة منسدلة تحت الجرس كالمعتاد. */}
           <button
             type="button"
             aria-label="إغلاق الإشعارات"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 bg-ink/40 sm:hidden"
+            className="fixed inset-0 z-[55] bg-ink/40 sm:hidden"
           />
           <div
-            className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85svh] flex-col overflow-hidden rounded-t-[22px] border border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-card)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-none sm:w-[22rem] sm:rounded-[18px] sm:pb-0 ${align === 'start' ? 'sm:start-0' : 'sm:end-0'}`}
+            ref={panelRef}
+            style={panelPos ?? undefined}
+            className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[85svh] flex-col overflow-hidden rounded-t-[22px] border border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-card)] sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:w-[22rem] sm:rounded-[18px] sm:pb-0"
           >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-extrabold text-ink">الإشعارات</p>
@@ -172,8 +201,9 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
             })}
           </div>
           </div>
-        </>
-      )}
+          </>,
+          document.body,
+        )}
     </div>
   );
 }
