@@ -1,79 +1,66 @@
 # Petal
 
-متجر إلكتروني عربي RTL لمنتجات هاند ميد: إكسسوارات أساسية ومجات مزينة بالاستراس، بتصنيع حسب الطلب داخل المنصورة.
+Petal is a handmade accessories and gifts store made to order in Mansoura, Egypt.
 
-## فكرة المشروع
+Every piece is made after the order is confirmed, so customers can choose a ready design, ask for a small change such as a color, size, or name, or request a fully custom piece from a photo or idea.
 
-Petal متجر صغير يبدأ من الصفر، موجه أساسًا للنساء من 20 إلى 35 سنة الباحثات عن هدايا. الطلب يتم من الموقع كضيفة بدون حساب، ثم يتم تأكيده عبر واتساب. يدفع العميل 50% عربونًا عبر إنستاباي قبل بدء التصنيع، والمتبقي عند الاستلام. التوصيل للمنزل داخل المنصورة فقط، والرسوم حسب المنطقة.
+**Live store:** https://petal-yg.vercel.app/  
+**Facebook:** https://facebook.com/share/1QKgPxpRPH  
+**WhatsApp:** https://wa.me/201220959259
 
+## How ordering works
 
-لوحة التحكم عربية وبسيطة ومصممة للموبايل أولًا، لأن المشغّلة تدير كل شيء بنفسها وتعرف واتساب وفيسبوك فقط.
+1. Browse the shop and add pieces to the cart.
+2. Check out as a guest or with an account.
+3. Confirm the order on WhatsApp with a ready-made message.
+4. Pay a 50% deposit through InstaPay before production starts.
+5. Pay the rest on delivery, anywhere inside Mansoura.
 
-## المميزات
+Delivery fees depend on the area inside Mansoura. Gift wrapping is available as a paid extra, and a gift message card is free.
 
-- كتالوج منتجات مع بحث وفلترة وترتيب
-- تعديلات بسيطة على المنتجات بأسعار واضحة، مثل اللون والمقاس والاسم
-- سلة متعددة المنتجات محفوظة في المتصفح
-- تغليف هدية مدفوع وبطاقة إهداء مجانية
-- إتمام طلب كضيفة مع حساب كامل: الإجمالي، العربون، والمتبقي عند الاستلام
-- تأكيد عبر واتساب برسالة جاهزة، مع بقاء الطلب محفوظًا حتى لو لم تُرسل الرسالة
-- تتبع الطلب برقم الطلب ورقم الموبايل
-- طلبات تصميم خاص بصورة مرجعية وعرض سعر منفصل
-- لوحة تحكم للطلبات والمنتجات ومناطق التوصيل والإعدادات وطلبات التصميم الخاص
-- حالات طلب صارمة: انتظار التأكيد، انتظار العربون، تأكيد العربون، التصنيع، الجاهزية، التوصيل، التسليم
-- إلغاء قبل التصنيع مع استرداد كامل للعربون، وبعد بدء التصنيع العربون غير مسترد
-- إرجاع بالإصلاح أو الاستبدال فقط عند عيب تصنيع أو كسر أثناء التوصيل أو منتج خاطئ
+## What customers can do
 
-## التقنيات
+- Browse independent categories, search, and filter products
+- Choose simple modifications with clear prices
+- Add several products to one cart
+- Order as a guest, or create an account and see their orders
+- Track an order with the order number and mobile number
+- Copy the order number with one tap
+- Request a custom design with a reference photo and get a separate quote
 
-- Frontend: React + TypeScript + Vite + Tailwind CSS + Redux Toolkit + React Router + Lucide
-- Backend: Express + TypeScript + Mongoose + Zod
-- Database: MongoDB Atlas M0
-- Images: Cloudinary Free مع WebP ورفع مباشر موقّع
-- Auth: Argon2id + JWT في HttpOnly Cookie + CSRF + Rate Limiting
-- Tests: Node test runner المدمج
+## Policies
 
-قاعدة المشروع الأساسية: صفر تكلفة للموقع، بدون دومين مدفوع أو خطة مدفوعة أو خدمة تطلب وسيلة دفع قد تخصم عند تجاوز الحدود.
+- Production starts only after the deposit is confirmed.
+- Cancelling before production starts refunds the full deposit.
+- Cancelling after production starts makes the deposit non-refundable.
+- Repair or replacement is offered for a manufacturing defect, breakage on delivery, or the wrong item.
+- No fake reviews or ratings. Reviews will come from real customers only, with their permission.
 
-## هيكل المشروع
+## Running the store
 
-```text
-Code/
-  frontend/   واجهة المتجر ولوحة التحكم
-  backend/    API وقاعدة البيانات والأمان
-```
+The store is operated day to day by its owner from a simple Arabic, mobile-first admin panel: orders, products, categories, delivery areas and fees, weekly capacity, custom requests, and store settings.
 
-## التشغيل المحلي
+New categories can be added from the admin panel and appear in the shop as their own independent category, next to the existing ones. Products, prices, and photos are managed there too, so the catalog can grow beyond the first handmade lines.
 
-### Backend
+Order statuses are clear from start to finish: awaiting confirmation, awaiting deposit, deposit confirmed, in production, ready, out for delivery, and delivered.
 
-أنشئ ملف `backend/.env` من `backend/.env.example` واملأ القيم:
+## Built with
 
-```env
-PORT=4000
-MONGODB_URI=
-JWT_ACCESS_SECRET=
-ADMIN_USERNAME=
-ADMIN_PASSWORD=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-CORS_ORIGINS=http://localhost:3001
-```
+React, TypeScript, Tailwind CSS, Express, MongoDB, and Cloudinary for product photos. Deployed on Vercel.
 
-لا ترفع ملف `.env` إلى Git ولا تشارك قيمه في أي مكان.
+The whole website runs at zero cost: no paid domain, no paid hosting, and no service that needs a payment card.
+
+## Run locally
+
+Backend:
 
 ```bash
 cd backend
 npm install
-npm run seed:admin
-npm run seed:catalog
 npm run dev
 ```
 
-يعمل الـ API على `http://localhost:4000`، وفحص الصحة على `GET /api/health`.
-
-### Frontend
+Frontend:
 
 ```bash
 cd frontend
@@ -81,24 +68,10 @@ npm install
 npm run dev -- --port 3001
 ```
 
-يعمل المتجر على `http://localhost:3001`، ودخول لوحة التحكم من `/admin/login`.
+The store runs on http://localhost:3001 and the API on http://localhost:4000.
 
-## الاختبارات والبناء
+## Before launch
 
-```bash
-cd backend
-npm run typecheck
-npm run build
-npm test
-
-cd ../frontend
-npm run build
-npm run lint
-```
-
-## ملاحظات قبل الإطلاق
-
-- الأسعار ومناطق التوصيل والسعة الأسبوعية وبيانات واتساب وإنستاباي وفيسبوك تُدخل من لوحة التحكم بعد اعتماد العينات والتسعير.
-- صور المنتجات التجريبية يجب استبدالها بصور حقيقية قبل البيع.
-- اسم Petal اسم عمل مؤقت حتى تأكيد اسم مستخدم صفحة فيسبوك وعدم وجود تعارض واضح.
-- النشر مخطط على Vercel، مع بقاء الكود قابلًا للنقل إلى استضافة مجانية تسمح بالاستخدام التجاري عند الحاجة.
+- Replace demo product photos with real photos of the actual pieces
+- Enter final prices, delivery areas and fees, weekly capacity, and InstaPay details from the admin panel
+- Confirm samples, production time, and packaging
