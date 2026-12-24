@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, type ApiNotification } from '../api/client';
@@ -99,11 +99,21 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
       </button>
 
       {open && (
-        <div
-          className={`absolute top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] ${align === 'start' ? 'start-0' : 'end-0'}`}
-        >
+        <>
+          {/* على الموبايل القائمة بتتفتح من تحت بعرض الشاشة كله حتى لا تتقطع،
+              وعلى الشاشات الأكبر قائمة منسدلة تحت الجرس كالمعتاد. */}
+          <button
+            type="button"
+            aria-label="إغلاق الإشعارات"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 bg-ink/40 sm:hidden"
+          />
+          <div
+            className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85svh] flex-col overflow-hidden rounded-t-[22px] border border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-card)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:max-h-none sm:w-[22rem] sm:rounded-[18px] sm:pb-0 ${align === 'start' ? 'sm:start-0' : 'sm:end-0'}`}
+          >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-extrabold text-ink">الإشعارات</p>
+            <div className="flex items-center gap-1">
             {unreadCount > 0 && (
               <button
                 type="button"
@@ -113,9 +123,18 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
                 تعليم الكل كمقروء
               </button>
             )}
+            <button
+              type="button"
+              aria-label="إغلاق الإشعارات"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[12px] text-muted hover:bg-surface-blush hover:text-maroon sm:hidden"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            </div>
           </div>
 
-          <div className="max-h-[70svh] overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto sm:max-h-[70svh]">
             {notifications.length === 0 && (
               <p className="px-4 py-8 text-center text-sm text-muted">لا توجد إشعارات حتى الآن.</p>
             )}
@@ -152,7 +171,8 @@ export function NotificationBell({ endpoint, align = 'end' }: NotificationBellPr
               );
             })}
           </div>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
