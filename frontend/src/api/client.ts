@@ -171,11 +171,12 @@ export interface ApiCustomRequest {
   description: string;
   referenceImageIds: string[];
   referenceImageUrls: string[];
-  status: 'new' | 'quoted' | 'accepted' | 'rejected';
+  status: 'new' | 'quoted' | 'accepted' | 'rejected' | 'deposit_confirmed' | 'in_production' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
   quotedPrice?: number;
   quotedLeadTime?: string;
   quotedDeposit?: number;
   quoteNote?: string;
+  depositPaid?: number;
   customerDecisionAt?: string | null;
   createdAt: string;
 }
@@ -193,10 +194,11 @@ export interface ApiNotification {
 export interface ApiMyCustomRequest {
   id: string;
   description: string;
-  status: 'new' | 'quoted' | 'accepted' | 'rejected';
+  status: 'new' | 'quoted' | 'accepted' | 'rejected' | 'deposit_confirmed' | 'in_production' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
   quotedPrice: number | null;
   quotedLeadTime: string | null;
   quotedDeposit: number | null;
+  depositPaid: number;
   quoteNote: string;
   customerDecisionAt: string | null;
   createdAt: string;

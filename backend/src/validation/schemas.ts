@@ -203,7 +203,16 @@ export const updateSettingsSchema = z.object({
 
 export const quoteCustomRequestSchema = z
   .object({
-    status: z.enum(['quoted', 'accepted', 'rejected']),
+    status: z.enum([
+      'quoted',
+      'rejected',
+      'deposit_confirmed',
+      'in_production',
+      'ready',
+      'out_for_delivery',
+      'delivered',
+      'cancelled',
+    ]),
     quotedPrice: z
       .number()
       .min(1, 'السعر المقترح يجب أن يكون أكبر من صفر.')

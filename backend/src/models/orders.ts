@@ -163,11 +163,12 @@ export interface ICustomRequest {
   mobile: string;
   description: string;
   referenceImageIds: string[];
-  status: 'new' | 'quoted' | 'accepted' | 'rejected';
+  status: 'new' | 'quoted' | 'accepted' | 'rejected' | 'deposit_confirmed' | 'in_production' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
   quotedPrice?: number;
   quotedLeadTime?: string;
   quotedDeposit?: number;
   quoteNote?: string;
+  depositPaid?: number;
   customerDecisionAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -182,7 +183,7 @@ const CustomRequestSchema = new Schema<ICustomRequest>(
     referenceImageIds: { type: [String], default: [] },
     status: {
       type: String,
-      enum: ['new', 'quoted', 'accepted', 'rejected'],
+      enum: ['new', 'quoted', 'accepted', 'rejected', 'deposit_confirmed', 'in_production', 'ready', 'out_for_delivery', 'delivered', 'cancelled'],
       default: 'new',
       index: true,
     },
@@ -190,6 +191,7 @@ const CustomRequestSchema = new Schema<ICustomRequest>(
     quotedLeadTime: { type: String, maxlength: 80 },
     quotedDeposit: { type: Number, min: 0 },
     quoteNote: { type: String, trim: true, maxlength: 400 },
+    depositPaid: { type: Number, min: 0, default: 0 },
     customerDecisionAt: { type: Date, default: null },
   },
   { timestamps: true },

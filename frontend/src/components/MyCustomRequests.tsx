@@ -12,6 +12,21 @@ const STATUS_LABELS: Record<ApiMyCustomRequest['status'], string> = {
   quoted: 'وصل السعر المقترح',
   accepted: 'بانتظار العربون',
   rejected: 'تم الرفض',
+  deposit_confirmed: 'تم تأكيد العربون',
+  in_production: 'قيد التنفيذ',
+  ready: 'جاهز للتوصيل',
+  out_for_delivery: 'خرج للتوصيل',
+  delivered: 'تم التسليم',
+  cancelled: 'ملغي',
+};
+
+const STATUS_MESSAGES: Partial<Record<ApiMyCustomRequest['status'], string>> = {
+  deposit_confirmed: 'تم تأكيد استلام العربون. الخطوة التالية بدء التنفيذ.',
+  in_production: 'طلبك قيد التنفيذ الآن، وهنبلغك أول ما يجهز.',
+  ready: 'طلبك جاهز للتوصيل.',
+  out_for_delivery: 'طلبك خرج للتوصيل، والمتبقي يدفع عند الاستلام.',
+  delivered: 'تم تسليم طلبك بنجاح. شكرا لطلبك من Petal.',
+  cancelled: 'تم إلغاء هذا الطلب. للاستفسار تواصل معانا على واتساب.',
 };
 
 export function MyCustomRequests() {
@@ -133,13 +148,19 @@ export function MyCustomRequests() {
             <StatusPill
               label={STATUS_LABELS[request.status]}
               tone={
-                request.status === 'accepted'
+                request.status === 'deposit_confirmed' || request.status === 'delivered'
                   ? 'success'
-                  : request.status === 'rejected'
+                  : request.status === 'rejected' || request.status === 'cancelled'
                     ? 'danger'
-                    : request.status === 'quoted'
-                      ? 'warning'
-                      : 'info'
+                    : request.status === 'quoted' || request.status === 'accepted'
+                      ? 'orange'
+                      : request.status === 'in_production'
+                        ? 'purple'
+                        : request.status === 'ready'
+                          ? 'teal'
+                          : request.status === 'out_for_delivery'
+                            ? 'info'
+                            : 'amber'
               }
             />
           </div>
@@ -162,6 +183,12 @@ export function MyCustomRequests() {
                 <p>
                   <span className="text-muted">العربون المطلوب: </span>
                   <Price amount={request.quotedDeposit} className="text-ink" />
+                </p>
+              )}
+              {request.depositPaid > 0 && (
+                <p>
+                  <span className="text-muted">العربون المدفوع: </span>
+                  <Price amount={request.depositPaid} className="text-success" />
                 </p>
               )}
               {request.quotedLeadTime && (
@@ -197,6 +224,7 @@ export function MyCustomRequests() {
             </div>
           )}
 
+          {['new', 'quoted', 'accepted'].includes(request.status) && (
           <div>
             <WhatsAppContactButton
               label="تواصل تأكيد العربون عن طريق الواتساب"
@@ -216,6 +244,13 @@ export function MyCustomRequests() {
                 .join('\n')}
             />
           </div>
+          )}
+
+          {STATUS_MESSAGES[request.status] && (
+            <p className="rounded-[14px] bg-cream p-3 text-sm font-semibold text-ink">
+              {STATUS_MESSAGES[request.status]}
+            </p>
+          )}
 
           {request.status === 'accepted' && (
             <p className="rounded-[14px] bg-success-bg p-3 text-sm font-semibold text-success">

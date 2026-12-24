@@ -241,7 +241,7 @@ accountRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) 
   const requests = await CustomRequest.find({ customerId: req.customer!.sub })
     .sort({ createdAt: -1 })
     .select(
-      'description status quotedPrice quotedLeadTime quotedDeposit quoteNote customerDecisionAt createdAt updatedAt',
+      'description status quotedPrice quotedLeadTime quotedDeposit depositPaid quoteNote customerDecisionAt createdAt updatedAt',
     )
     .lean();
 
@@ -253,6 +253,7 @@ accountRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) 
       quotedPrice: r.quotedPrice ?? null,
       quotedLeadTime: r.quotedLeadTime ?? null,
       quotedDeposit: r.quotedDeposit ?? null,
+      depositPaid: r.depositPaid ?? 0,
       quoteNote: r.quoteNote ?? '',
       customerDecisionAt: r.customerDecisionAt ?? null,
       createdAt: r.createdAt,

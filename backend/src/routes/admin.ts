@@ -777,9 +777,41 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
     return;
   }
 
+  const existing = await CustomRequest.findById(idCheck.data);
+  if (!existing) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'طلب التصميم الخاص غير موجود.' });
+    return;
+  }
+
+  // نفس دورة حياة الطلب العادي: تسعير، موافقة الزبون، عربون، تنفيذ، توصيل، تسليم.
+  const ALLOWED: Record<string, string[]> = {
+    new: ['quoted', 'rejected'],
+    quoted: ['quoted', 'rejected'],
+    accepted: ['deposit_confirmed', 'cancelled'],
+    deposit_confirmed: ['in_production', 'cancelled'],
+    in_production: ['ready', 'cancelled'],
+    ready: ['out_for_delivery', 'cancelled'],
+    out_for_delivery: ['delivered', 'ready'],
+    delivered: [],
+    rejected: [],
+    cancelled: [],
+  };
+  if (!ALLOWED[existing.status]?.includes(parsed.data.status)) {
+    res.status(409).json({
+      error: 'INVALID_TRANSITION',
+      message: 'لا يمكن نقل طلب التصميم الخاص إلى هذه الحالة من حالته الحالية.',
+    });
+    return;
+  }
+
+  const update: Record<string, unknown> = { ...parsed.data };
+  if (parsed.data.status === 'deposit_confirmed') {
+    update.depositPaid = existing.quotedDeposit ?? 0;
+  }
+
   const updated = await CustomRequest.findByIdAndUpdate(
     idCheck.data,
-    { $set: parsed.data },
+    { $set: update },
     { returnDocument: 'after', runValidators: true },
   );
   if (!updated) {
@@ -787,21 +819,48 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
     return;
   }
 
-  await logAudit(req.admin!.username, 'quote', 'CustomRequest', String(updated._id));
-  if (updated.status === 'quoted') {
-    await notifyCustomer(updated.customerId, {
-      type: 'custom_quote',
+  await logAudit(req.admin!.username, `custom_${updated.status}`, 'CustomRequest', String(updated._id));
+
+  const CUSTOM_NOTIFICATIONS: Record<string, { title: string; message: string }> = {
+    quoted: {
       title: 'وصل السعر المقترح لطلبك الخاص',
       message: `السعر المقترح ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م. ومدة التنفيذ ${updated.quotedLeadTime}. افتح حسابك للموافقة أو الرفض.`,
-      link: '/account?tab=custom',
-      entityType: 'custom_request',
-      entityId: String(updated._id),
-    });
-  } else if (updated.status === 'rejected') {
-    await notifyCustomer(updated.customerId, {
-      type: 'custom_quote_rejected',
+    },
+    rejected: {
       title: 'تعذر تنفيذ طلب التصميم الخاص',
       message: 'بعد مراجعة طلب التصميم الخاص تعذر تنفيذه حاليا. يمكنك التواصل عبر واتساب لبحث بديل.',
+    },
+    deposit_confirmed: {
+      title: 'تم تأكيد عربون طلبك الخاص',
+      message: 'وصل العربون وتم تأكيده. الخطوة التالية بدء التنفيذ.',
+    },
+    in_production: {
+      title: 'بدأ تنفيذ طلبك الخاص',
+      message: 'طلب التصميم الخاص قيد التنفيذ الآن.',
+    },
+    ready: {
+      title: 'طلبك الخاص جاهز للتوصيل',
+      message: 'تم تجهيز طلب التصميم الخاص وهو جاهز للتوصيل.',
+    },
+    out_for_delivery: {
+      title: 'طلبك الخاص خرج للتوصيل',
+      message: 'طلب التصميم الخاص في الطريق إليك، والمتبقي يدفع عند الاستلام.',
+    },
+    delivered: {
+      title: 'تم تسليم طلبك الخاص',
+      message: 'تم تسليم طلب التصميم الخاص بنجاح. شكرا لطلبك من Petal.',
+    },
+    cancelled: {
+      title: 'تم إلغاء طلبك الخاص',
+      message: 'تم إلغاء طلب التصميم الخاص. للاستفسار تواصل عبر واتساب.',
+    },
+  };
+  const notice = CUSTOM_NOTIFICATIONS[updated.status];
+  if (notice) {
+    await notifyCustomer(updated.customerId, {
+      type: updated.status === 'quoted' ? 'custom_quote' : 'order_status',
+      title: notice.title,
+      message: notice.message,
       link: '/account?tab=custom',
       entityType: 'custom_request',
       entityId: String(updated._id),

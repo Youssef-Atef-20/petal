@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Eye, MessageCircle, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, MessageCircle, PackageCheck, Play, Truck, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch, type ApiCustomRequest } from '../../api/client';
 import { Price } from '../../components/Price';
@@ -9,16 +9,38 @@ import type { PillTone } from '../../utils/orderStatus';
 const STATUS_LABELS: Record<ApiCustomRequest['status'], string> = {
   new: 'جديد',
   quoted: 'تم التسعير وبانتظار رد الزبون',
-  accepted: 'الزبون وافق، بانتظار العربون',
+  accepted: 'بانتظار العربون',
   rejected: 'مرفوض',
+  deposit_confirmed: 'تم تأكيد العربون',
+  in_production: 'قيد التنفيذ',
+  ready: 'جاهز للتوصيل',
+  out_for_delivery: 'خرج للتوصيل',
+  delivered: 'تم التسليم',
+  cancelled: 'ملغي',
 };
 
 const STATUS_TONES: Record<ApiCustomRequest['status'], PillTone> = {
   new: 'amber',
   quoted: 'orange',
-  accepted: 'success',
+  accepted: 'orange',
   rejected: 'danger',
+  deposit_confirmed: 'success',
+  in_production: 'purple',
+  ready: 'teal',
+  out_for_delivery: 'info',
+  delivered: 'success',
+  cancelled: 'danger',
 };
+
+type CustomTransition =
+  | 'quoted'
+  | 'rejected'
+  | 'deposit_confirmed'
+  | 'in_production'
+  | 'ready'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
 
 export function AdminCustomRequestsPage() {
   const [requests, setRequests] = useState<ApiCustomRequest[]>([]);
@@ -74,7 +96,7 @@ export function AdminCustomRequestsPage() {
     setQuoteNote(req.quoteNote ?? '');
   };
 
-  const saveQuote = async (id: string, status: 'quoted' | 'rejected') => {
+  const saveQuote = async (id: string, status: CustomTransition) => {
     setSaving(true);
     setError(null);
     try {
@@ -109,10 +131,9 @@ export function AdminCustomRequestsPage() {
 
   if (selected) {
     const req = selected;
+    const depositPaid = req.depositPaid ?? 0;
     const remainder =
-      req.quotedPrice !== undefined && req.quotedDeposit !== undefined
-        ? Math.max(0, req.quotedPrice - req.quotedDeposit)
-        : undefined;
+      req.quotedPrice !== undefined ? Math.max(0, req.quotedPrice - depositPaid) : undefined;
 
     return (
       <div className="space-y-5">
@@ -208,6 +229,10 @@ export function AdminCustomRequestsPage() {
                       <Price amount={req.quotedDeposit} className="text-maroon" />
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">العربون المدفوع</span>
+                    <Price amount={depositPaid} className="text-success" />
+                  </div>
                   {remainder !== undefined && (
                     <div className="flex justify-between border-t border-border pt-2 text-sm">
                       <span className="text-muted">المتبقي عند الاستلام</span>
@@ -298,7 +323,7 @@ export function AdminCustomRequestsPage() {
                 </div>
               ) : (
                 <>
-                  {req.status !== 'rejected' && (
+                  {(req.status === 'new' || req.status === 'quoted') && (
                     <button
                       type="button"
                       onClick={() => startQuote(req)}
@@ -306,13 +331,84 @@ export function AdminCustomRequestsPage() {
                     >
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>
-                        {req.status === 'quoted'
-                          ? 'تعديل السعر وإعادة إرساله'
-                          : req.status === 'accepted'
-                            ? 'تعديل السعر'
-                            : 'تسعير وإرسال للزبون'}
+                        {req.status === 'quoted' ? 'تعديل السعر وإعادة إرساله' : 'تسعير وإرسال للزبون'}
                       </span>
                     </button>
+                  )}
+                  {req.status === 'accepted' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void saveQuote(req._id, 'deposit_confirmed')}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        <span>تسجيل استلام العربون</span>
+                      </button>
+                      <p className="text-center text-xs text-muted">
+                        يرجى تسجيل استلام العربون أولا قبل بدء التنفيذ.
+                      </p>
+                    </>
+                  )}
+                  {req.status === 'deposit_confirmed' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void saveQuote(req._id, 'in_production')}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                    >
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      <span>بدء التنفيذ</span>
+                    </button>
+                  )}
+                  {req.status === 'in_production' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void saveQuote(req._id, 'ready')}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                    >
+                      <PackageCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>تحديد كجاهز للتوصيل</span>
+                    </button>
+                  )}
+                  {req.status === 'ready' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void saveQuote(req._id, 'out_for_delivery')}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-maroon px-4 text-sm font-bold text-white hover:bg-maroon-dark disabled:opacity-50"
+                    >
+                      <Truck className="h-4 w-4" aria-hidden="true" />
+                      <span>خرج للتوصيل</span>
+                    </button>
+                  )}
+                  {req.status === 'out_for_delivery' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void saveQuote(req._id, 'delivered')}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-success px-4 text-sm font-bold text-white disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        <span>تم التسليم</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void saveQuote(req._id, 'ready')}
+                        className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-ink hover:border-maroon disabled:opacity-50"
+                      >
+                        تعذر التسليم (إرجاع لجاهز)
+                      </button>
+                    </>
+                  )}
+                  {req.status === 'delivered' && (
+                    <p className="rounded-[14px] bg-success-bg p-3 text-center text-sm font-semibold text-success">
+                      تم تسليم هذا الطلب للعميل بنجاح.
+                    </p>
                   )}
                   <a
                     href={whatsappQuoteUrl(req)}
@@ -333,12 +429,7 @@ export function AdminCustomRequestsPage() {
                       السعر اتبعت وبانتظار رد الزبون بالموافقة أو الرفض.
                     </p>
                   )}
-                  {req.status === 'accepted' && (
-                    <p className="text-center text-xs text-muted">
-                      الزبون وافق على السعر. التنفيذ يبدأ بعد وصول العربون وتأكيده على واتساب.
-                    </p>
-                  )}
-                  {req.status !== 'rejected' && req.status !== 'accepted' && (
+                  {(req.status === 'new' || req.status === 'quoted') && (
                     <button
                       type="button"
                       disabled={saving}
@@ -348,6 +439,26 @@ export function AdminCustomRequestsPage() {
                       <XCircle className="h-4 w-4" aria-hidden="true" />
                       <span>رفض الطلب</span>
                     </button>
+                  )}
+                  {['accepted', 'deposit_confirmed', 'in_production', 'ready'].includes(
+                    req.status,
+                  ) && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void saveQuote(req._id, 'cancelled')}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] border border-danger/30 bg-danger-bg px-4 text-sm font-bold text-danger disabled:opacity-50"
+                      >
+                        <XCircle className="h-4 w-4" aria-hidden="true" />
+                        <span>إلغاء الطلب</span>
+                      </button>
+                      <p className="text-center text-xs text-muted">
+                        {req.status === 'accepted'
+                          ? 'الإلغاء قبل بدء التنفيذ يتيح استرداد العربون كاملا.'
+                          : 'تنبيه: بدأ التنفيذ بالفعل، لذا العربون غير قابل للاسترداد.'}
+                      </p>
+                    </>
                   )}
                 </>
               )}
