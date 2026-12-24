@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch, type ApiPublicSettings } from '../api/client';
 import { STORE_CONFIG } from '../data/seed';
+import { useAppSelector } from '../store/hooks';
 
 export function Footer() {
   const [settings, setSettings] = useState<ApiPublicSettings | null>(null);
+  const { role } = useAppSelector((state) => state.auth);
 
   useEffect(() => {
     apiFetch<{ settings: ApiPublicSettings }>('/api/settings')
@@ -75,12 +77,14 @@ export function Footer() {
                 فيسبوك
               </a>
             )}
-            <Link
-              to="/admin/orders"
-              className="inline-flex min-h-11 items-center rounded-[16px] border border-border bg-surface-blush px-4 text-sm font-semibold text-maroon hover:border-maroon"
-            >
-              لوحة الإدارة
-            </Link>
+            {role === 'admin' && (
+              <Link
+                to="/admin/orders"
+                className="inline-flex min-h-11 items-center rounded-[16px] border border-border bg-surface-blush px-4 text-sm font-semibold text-maroon hover:border-maroon"
+              >
+                لوحة الإدارة
+              </Link>
+            )}
           </div>
         </div>
       </div>
