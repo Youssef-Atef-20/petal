@@ -1,4 +1,4 @@
-import { LogOut, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
@@ -68,7 +68,7 @@ export function Header() {
           <Link
             to="/"
             onClick={() => setMenuOpen(false)}
-            className="touch-target inline-flex items-center gap-2 px-1 text-2xl font-semibold text-maroon sm:text-3xl"
+            className="touch-target inline-flex shrink-0 items-center gap-1.5 px-1 text-xl font-semibold text-maroon sm:gap-2 sm:text-3xl"
             aria-label="Petal — الصفحة الرئيسية"
           >
             <PetalLogo className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
@@ -131,11 +131,11 @@ export function Header() {
               <NotificationBell endpoint="/api/account/notifications" />
               <Link
                 to="/account"
-                aria-label="حسابي"
-                className="touch-target inline-flex min-h-11 max-w-[120px] items-center gap-1.5 rounded-[16px] bg-surface-blush px-2.5 text-xs font-bold text-maroon hover:bg-blush/50 sm:max-w-[160px] sm:px-3 sm:text-sm"
+                aria-label={`حسابي، ${customer.name}`}
+                className="touch-target inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[16px] bg-surface-blush text-sm font-bold text-maroon hover:bg-blush/50 sm:w-auto sm:max-w-[160px] sm:px-3"
               >
                 <User className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{customer.name}</span>
+                <span className="hidden truncate sm:inline">{customer.name}</span>
               </Link>
               <button
                 type="button"
@@ -151,9 +151,11 @@ export function Header() {
               <NotificationBell endpoint="/api/admin/notifications" />
               <Link
                 to="/admin/orders"
-                className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[16px] bg-maroon px-3 text-xs font-bold text-white sm:text-sm"
+                aria-label="لوحة الإدارة"
+                className="touch-target inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[16px] bg-maroon text-sm font-bold text-white sm:w-auto sm:px-3"
               >
-                <span>لوحة الإدارة</span>
+                <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">لوحة الإدارة</span>
               </Link>
             </>
           ) : (

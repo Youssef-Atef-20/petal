@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+// في الإنتاج الطلبات تمر عبر نفس دومين الموقع (rewrite في vercel.json)
+// حتى تكون كوكيز الجلسة first-party ولا يحجبها متصفح الموبايل.
+const API_BASE = import.meta.env.DEV ? (import.meta.env.VITE_API_BASE_URL ?? '') : '';
 
 let inMemoryCsrfToken: string | null = null;
 
