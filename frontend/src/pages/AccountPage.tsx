@@ -8,6 +8,7 @@ import { MyCustomRequests } from '../components/MyCustomRequests';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
 import { orderStatusTone } from '../utils/orderStatus';
+import { InstapayPayButton } from '../components/InstapayPayButton';
 import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { clearAuthSession, setCustomerSession, type CustomerUser } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -334,12 +335,15 @@ export function AccountPage() {
                 {(order.status === 'pending_confirmation' ||
                   order.status === 'awaiting_deposit') &&
                   order.depositPaid < order.depositDue && (
-                    <p className="rounded-[14px] border border-blush bg-surface-blush/70 p-3 text-sm font-semibold leading-relaxed text-maroon">
-                      بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت{' '}
-                      <Price amount={order.depositDue - order.depositPaid} className="text-maroon" />{' '}
-                      على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على
-                      طول.
-                    </p>
+                    <div className="space-y-3 rounded-[14px] border border-blush bg-surface-blush/70 p-3">
+                      <p className="text-sm font-semibold leading-relaxed text-maroon">
+                        بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت{' '}
+                        <Price amount={order.depositDue - order.depositPaid} className="text-maroon" />{' '}
+                        على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على
+                        طول.
+                      </p>
+                      <InstapayPayButton amount={order.depositDue - order.depositPaid} />
+                    </div>
                   )}
 
                 <ul className="space-y-1 text-sm text-ink">

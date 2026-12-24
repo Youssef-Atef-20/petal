@@ -1,6 +1,7 @@
 import { CheckCircle2, MessageCircle, PackageSearch } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { CopyOrderCode } from '../components/CopyOrderCode';
+import { InstapayPayButton } from '../components/InstapayPayButton';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
 
@@ -76,13 +77,11 @@ export function OrderConfirmationPage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted">المتبقي عند الاستلام</span>
-              <Price amount={order.remainder} className="text-ink" />
+              <Price amount={Math.max(0, order.total - order.depositDue)} className="text-ink" />
             </div>
-            {order.instapayDetails && (
-              <p className="mt-2 rounded-[12px] border border-blush bg-surface-blush p-3 text-xs font-medium text-ink">
-                بيانات إنستاباي: {order.instapayDetails}
-              </p>
-            )}
+            <div className="mt-2">
+              <InstapayPayButton amount={order.depositDue} details={order.instapayDetails ?? ''} />
+            </div>
             <p className="mt-2 rounded-[12px] border border-blush bg-surface-blush p-3 text-sm font-semibold leading-relaxed text-maroon">
               بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت العربون على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.
             </p>

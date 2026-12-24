@@ -5,6 +5,7 @@ import { ApiError, apiFetch, type ApiMyCustomRequest } from '../api/client';
 import { Price } from './Price';
 import { StatusPill } from './StatusPill';
 import { useAppSelector } from '../store/hooks';
+import { InstapayPayButton } from './InstapayPayButton';
 import { WhatsAppContactButton } from './WhatsAppContactButton';
 
 const STATUS_LABELS: Record<ApiMyCustomRequest['status'], string> = {
@@ -253,9 +254,15 @@ export function MyCustomRequests() {
           )}
 
           {request.status === 'accepted' && (
-            <p className="rounded-[14px] bg-success-bg p-3 text-sm font-semibold text-success">
-              بانتظار العربون علشان نبدأ نشتغل على طلبك. تواصل معانا على واتساب لتأكيد التحويل، وأول ما يوصل هنبدأ التنفيذ على طول.
-            </p>
+            <div className="space-y-3 rounded-[14px] bg-success-bg p-3">
+              <p className="text-sm font-semibold text-success">
+                بانتظار العربون علشان نبدأ نشتغل على طلبك. ادفع العربون على إنستاباي وابعت صورة
+                التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.
+              </p>
+              {request.quotedDeposit != null && (
+                <InstapayPayButton amount={request.quotedDeposit} />
+              )}
+            </div>
           )}
         </article>
       ))}
