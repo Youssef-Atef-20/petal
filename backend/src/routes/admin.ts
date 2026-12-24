@@ -19,6 +19,7 @@ import {
 } from '../middleware/auth.js';
 import { AdminUser, AuditLog } from '../models/admin.js';
 import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js';
+import { Notification, notifyCustomer } from '../models/notification.js';
 import { CustomRequest, Order, PaymentRecord } from '../models/orders.js';
 import {
   createSignedUploadParams,
@@ -247,6 +248,14 @@ adminRouter.post('/orders/:id/status', async (req: AuthedRequest, res: Response)
 
   await order.save();
   await logAudit(req.admin!.username, `status:${parsed.data.status}`, 'Order', String(order._id));
+  await notifyCustomer(order.customerId, {
+    type: 'order_status',
+    title: 'تحديث حالة الطلب',
+    message: `طلبك ${order.orderCode} أصبح الآن: ${ORDER_STATUS_LABELS[order.status]}.`,
+    link: '/account',
+    entityType: 'order',
+    entityId: String(order._id),
+  });
 
   res.json({
     order: {
@@ -292,6 +301,7 @@ adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Respons
     recordedBy: req.admin!.username,
   });
 
+  const depositWasConfirmed = order.depositPaid >= order.depositDue;
   if (parsed.data.type === 'deposit') {
     order.depositPaid += parsed.data.amount;
     order.remainder = Math.max(0, order.total - order.depositPaid);
@@ -327,6 +337,20 @@ adminRouter.post('/orders/:id/payments', async (req: AuthedRequest, res: Respons
 
   await order.save();
   await logAudit(req.admin!.username, `payment:${parsed.data.type}`, 'Order', String(order._id));
+  if (
+    parsed.data.type === 'deposit' &&
+    !depositWasConfirmed &&
+    order.depositPaid >= order.depositDue
+  ) {
+    await notifyCustomer(order.customerId, {
+      type: 'deposit_confirmed',
+      title: 'تم تأكيد العربون',
+      message: `تم تأكيد عربون طلبك ${order.orderCode} وسيبدأ التنفيذ.`,
+      link: '/account',
+      entityType: 'order',
+      entityId: String(order._id),
+    });
+  }
 
   res.status(201).json({
     payment: record,
@@ -761,7 +785,61 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
   }
 
   await logAudit(req.admin!.username, 'quote', 'CustomRequest', String(updated._id));
+  if (updated.status === 'quoted') {
+    await notifyCustomer(updated.customerId, {
+      type: 'custom_quote',
+      title: 'وصل السعر المقترح لطلبك الخاص',
+      message: `السعر المقترح ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م. ومدة التنفيذ ${updated.quotedLeadTime}. افتح حسابك للموافقة أو الرفض.`,
+      link: '/account',
+      entityType: 'custom_request',
+      entityId: String(updated._id),
+    });
+  } else if (updated.status === 'rejected') {
+    await notifyCustomer(updated.customerId, {
+      type: 'custom_quote_rejected',
+      title: 'تعذر تنفيذ طلب التصميم الخاص',
+      message: 'بعد مراجعة طلب التصميم الخاص تعذر تنفيذه حاليا. يمكنك التواصل عبر واتساب لبحث بديل.',
+      link: '/account',
+      entityType: 'custom_request',
+      entityId: String(updated._id),
+    });
+  }
   res.json({ request: updated });
+});
+
+// --- Notifications ---
+
+adminRouter.get('/notifications', async (_req: AuthedRequest, res: Response) => {
+  const notifications = await Notification.find({ audience: 'admin' })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  const unreadCount = await Notification.countDocuments({ audience: 'admin', readAt: null });
+  res.json({
+    notifications: notifications.map((n) => ({ ...n, id: String(n._id) })),
+    unreadCount,
+  });
+});
+
+adminRouter.patch('/notifications/:id/read', async (req: AuthedRequest, res: Response) => {
+  const idCheck = objectIdSchema.safeParse(req.params.id);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الإشعار غير صالح.' });
+    return;
+  }
+  await Notification.updateOne(
+    { _id: idCheck.data, audience: 'admin', readAt: null },
+    { $set: { readAt: new Date() } },
+  );
+  res.json({ ok: true });
+});
+
+adminRouter.post('/notifications/read-all', async (_req: AuthedRequest, res: Response) => {
+  await Notification.updateMany(
+    { audience: 'admin', readAt: null },
+    { $set: { readAt: new Date() } },
+  );
+  res.json({ ok: true });
 });
 
 // --- Reports ---
