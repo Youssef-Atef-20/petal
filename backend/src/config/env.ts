@@ -25,7 +25,7 @@ export function getEnv() {
       .filter(Boolean),
     mongoUri: process.env.MONGODB_URI ?? '',
     jwtAccessSecret: process.env.JWT_ACCESS_SECRET ?? '',
-    jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+    jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '12h',
     cookieSecure,
     cookieSameSite,
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',

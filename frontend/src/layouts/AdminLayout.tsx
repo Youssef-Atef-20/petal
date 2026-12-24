@@ -8,11 +8,11 @@ import {
   Sparkles,
   Tags,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { clearAuthSession } from '../store/authSlice';
-import { useAppDispatch } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 
 const ADMIN_LINKS = [
   { to: '/admin/orders', label: 'الطلبات', icon: ClipboardList },
@@ -26,26 +26,13 @@ const ADMIN_LINKS = [
 export function AdminLayout() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const [adminName, setAdminName] = useState<string | null>(null);
-  const [checking, setChecking] = useState(true);
+  const { role, admin, initialized } = useAppSelector((state) => state.auth);
 
   useEffect(() => {
-    let active = true;
-    apiFetch<{ admin: { name: string } }>('/api/admin/auth/me')
-      .then((res) => {
-        if (!active) return;
-        setAdminName(res.admin.name);
-        setChecking(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setChecking(false);
-        navigate('/login', { replace: true });
-      });
-    return () => {
-      active = false;
-    };
-  }, [navigate]);
+    if (initialized && role !== 'admin') {
+      navigate('/login', { replace: true });
+    }
+  }, [initialized, role, navigate]);
 
   const handleLogout = async () => {
     try {
@@ -55,14 +42,6 @@ export function AdminLayout() {
       navigate('/login', { replace: true });
     }
   };
-
-  if (checking) {
-    return (
-      <div className="flex min-h-svh w-full items-center justify-center bg-cream text-base font-semibold text-muted">
-        جار التحقق من جلسة الدخول...
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-svh w-full flex-col bg-cream text-ink lg:flex-row">
@@ -75,7 +54,7 @@ export function AdminLayout() {
           <div>
             <p className="brand-wordmark text-2xl font-semibold text-maroon">Petal</p>
             <p className="text-xs font-semibold text-muted">
-              {adminName ? `مرحبا بك في لوحة التحكم` : 'لوحة الإدارة'}
+              {admin ? 'مرحبا بك في لوحة التحكم' : 'لوحة الإدارة'}
             </p>
           </div>
         </div>
@@ -139,7 +118,16 @@ export function AdminLayout() {
 
       <main className="min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
         <div className="mx-auto max-w-5xl">
-          <Outlet />
+          {!initialized ? (
+            <div aria-label="جار التحميل" className="space-y-4">
+              <div className="h-9 w-48 animate-pulse rounded-[12px] bg-surface-warm" />
+              <div className="h-28 animate-pulse rounded-[18px] bg-surface-warm" />
+              <div className="h-28 animate-pulse rounded-[18px] bg-surface-warm" />
+              <div className="h-28 animate-pulse rounded-[18px] bg-surface-warm" />
+            </div>
+          ) : role === 'admin' ? (
+            <Outlet />
+          ) : null}
         </div>
       </main>
 

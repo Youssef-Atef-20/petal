@@ -93,8 +93,9 @@ export function setAuthCookies(
 ): string {
   const env = getEnv();
   const csrfToken = randomBytes(24).toString('hex');
-  const maxAge = accountType === 'customer' ? 7 * 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
-
+const maxAge =
+  accountType === 'customer' ? 7 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+  
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: env.cookieSecure,
