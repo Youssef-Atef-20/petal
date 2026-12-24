@@ -5,9 +5,14 @@ import { apiFetch, type ApiNotification } from '../api/client';
 
 interface NotificationBellProps {
   endpoint: '/api/account/notifications' | '/api/admin/notifications';
+  /**
+   * جهة فتح القائمة. الافتراضي end مناسب للهيدر، أما جرس الشريط الجانبي
+   * في الأدمن قريب من حافة الشاشة فيحتاج start حتى لا تخرج القائمة بره.
+   */
+  align?: 'start' | 'end';
 }
 
-export function NotificationBell({ endpoint }: NotificationBellProps) {
+export function NotificationBell({ endpoint, align = 'end' }: NotificationBellProps) {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
   const [open, setOpen] = useState(false);
@@ -94,7 +99,9 @@ export function NotificationBell({ endpoint }: NotificationBellProps) {
       </button>
 
       {open && (
-        <div className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div
+          className={`absolute top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] ${align === 'start' ? 'start-0' : 'end-0'}`}
+        >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-extrabold text-ink">الإشعارات</p>
             {unreadCount > 0 && (

@@ -59,7 +59,7 @@ export function AdminLayout() {
             </p>
           </div>
           {role === 'admin' && (
-            <NotificationBell endpoint="/api/admin/notifications" />
+            <NotificationBell endpoint="/api/admin/notifications" align="start" />
           )}
         </div>
 
