@@ -312,6 +312,17 @@ export function AccountPage() {
                   />
                 </div>
 
+                {(order.status === 'pending_confirmation' ||
+                  order.status === 'awaiting_deposit') &&
+                  order.depositPaid < order.depositDue && (
+                    <p className="rounded-[14px] border border-blush bg-surface-blush/70 p-3 text-sm font-semibold leading-relaxed text-maroon">
+                      بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت{' '}
+                      <Price amount={order.depositDue - order.depositPaid} className="text-maroon" />{' '}
+                      على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على
+                      طول.
+                    </p>
+                  )}
+
                 <ul className="space-y-1 text-sm text-ink">
                   {order.items.map((item, idx) => (
                     <li key={`${item.productName}-${idx}`}>

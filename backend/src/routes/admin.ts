@@ -251,7 +251,10 @@ adminRouter.post('/orders/:id/status', async (req: AuthedRequest, res: Response)
   await notifyCustomer(order.customerId, {
     type: 'order_status',
     title: 'تحديث حالة الطلب',
-    message: `طلبك ${order.orderCode} أصبح الآن: ${ORDER_STATUS_LABELS[order.status]}.`,
+    message:
+      order.status === 'awaiting_deposit'
+        ? `طلبك ${order.orderCode} بانتظار العربون علشان نبدأ نشتغل عليه. ابعت العربون على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.`
+        : `طلبك ${order.orderCode} أصبح الآن: ${ORDER_STATUS_LABELS[order.status]}.`,
     link: '/account',
     entityType: 'order',
     entityId: String(order._id),

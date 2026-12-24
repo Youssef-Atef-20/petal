@@ -83,8 +83,8 @@ export function OrderConfirmationPage() {
                 بيانات إنستاباي: {order.instapayDetails}
               </p>
             )}
-            <p className="pt-1 text-xs text-muted">
-              لا يبدأ التنفيذ إلا بعد تأكيد استلام العربون فعليا عبر إنستاباي.
+            <p className="mt-2 rounded-[12px] border border-blush bg-surface-blush p-3 text-sm font-semibold leading-relaxed text-maroon">
+              بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت العربون على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.
             </p>
           </div>
         )}
