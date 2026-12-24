@@ -59,10 +59,10 @@ export function HomePage() {
 
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                to="/shop?category=accessory"
+                to="/shop"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[16px] bg-maroon px-6 text-base font-bold text-white transition-colors hover:bg-maroon-dark"
               >
-                <span>تصفح الإكسسوارات</span>
+                <span>تصفح المتجر</span>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
@@ -101,7 +101,7 @@ export function HomePage() {
 
         <div className="grid gap-4 md:grid-cols-12">
           <Link
-            to="/shop?category=accessory"
+            to="/shop?category=accessories"
             className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-7 md:h-[280px]"
           >
             <img
@@ -126,7 +126,7 @@ export function HomePage() {
           </Link>
 
           <Link
-            to="/shop?category=mug"
+            to="/shop?category=cat-my239jy8-w6z5"
             className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-5 md:h-[280px]"
           >
             <img
@@ -170,7 +170,7 @@ export function HomePage() {
                 <p className="text-sm text-muted">جميع القطع تصنع عند الطلب داخل المنصورة.</p>
               </div>
               <Link
-                to="/shop?category=accessory"
+                to="/shop"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
               >
                 <span>عرض الكل</span>
@@ -218,7 +218,7 @@ export function HomePage() {
                 <p className="text-sm text-muted">مغلفة بحماية إضافية للتوصيل المنزلي داخل المنصورة.</p>
               </div>
               <Link
-                to="/shop?category=mug"
+                to="/shop?category=cat-my239jy8-w6z5"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
               >
                 <span>تصفح المجات</span>
@@ -263,7 +263,7 @@ export function HomePage() {
       {/* How It Works & Honest Policies */}
       <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-[20px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-8">
-          <h2 className="text-2xl font-bold text-ink">كيف تطلبين من Petal؟</h2>
+          <h2 className="text-2xl font-bold text-ink">كيف يتم الطلب من Petal؟</h2>
           <p className="mt-1 text-sm text-muted">بدون إنشاء حساب — خطوات بسيطة وواضحة.</p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
