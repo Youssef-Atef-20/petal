@@ -373,7 +373,7 @@ export function AccountPage() {
                     <WhatsAppContactButton
                       label="تواصل تأكيد العربون عن طريق الواتساب"
                       message={[
-                        'مرحبا Petal، عايز أأكد عربون طلبي.',
+                        'مرحبا Petal، عايز اعمل تأكيد العربون لطلبي.',
                         `رقم الطلب: ${order.orderCode}`,
                         `الاسم: ${customer.name}`,
                         `رقم الموبايل: ${customer.mobile}`,
