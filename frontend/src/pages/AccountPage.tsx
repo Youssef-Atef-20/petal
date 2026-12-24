@@ -1,17 +1,18 @@
-import { LogOut, Package, Shield, User } from 'lucide-react';
+import { LogOut, Package, Shield, Sparkles, User } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, type ApiZone } from '../api/client';
 import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
 import { MyCustomRequests } from '../components/MyCustomRequests';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
+import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { clearAuthSession, setCustomerSession, type CustomerUser } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fieldInputClass, formatEGP, normalizeEgyptianPhone } from '../utils/format';
 
-type AccountTab = 'profile' | 'orders' | 'password';
+type AccountTab = 'profile' | 'orders' | 'custom' | 'password';
 
 interface AccountOrderSummary {
   orderCode: string;
@@ -35,7 +36,13 @@ export function AccountPage() {
   const dispatch = useAppDispatch();
   const { role, customer, initialized } = useAppSelector((state) => state.auth);
 
-  const [tab, setTab] = useState<AccountTab>('orders');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<AccountTab>(
+    initialTab === 'custom' || initialTab === 'profile' || initialTab === 'password'
+      ? initialTab
+      : 'orders',
+  );
 
   // Profile form state
   const [zones, setZones] = useState<ApiZone[]>([]);
@@ -223,7 +230,7 @@ export function AccountPage() {
       <div
         role="tablist"
         aria-label="أقسام الحساب"
-        className="mb-6 grid grid-cols-3 gap-2 rounded-[18px] border border-border bg-surface p-1.5 shadow-[var(--shadow-card)]"
+        className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-[18px] border border-border bg-surface p-1.5 shadow-[var(--shadow-card)]"
       >
         <button
           type="button"
@@ -235,7 +242,20 @@ export function AccountPage() {
           }`}
         >
           <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>طلباتي</span>
+          <span>طلبات المتجر</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'custom'}
+          onClick={() => setTab('custom')}
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] px-2 text-sm font-bold transition-colors ${
+            tab === 'custom' ? 'bg-maroon text-white' : 'text-ink hover:bg-surface-blush'
+          }`}
+        >
+          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>تصميم خاص</span>
         </button>
 
         <button
@@ -267,8 +287,14 @@ export function AccountPage() {
 
       {/* Tab 1: My Orders */}
       {tab === 'orders' && (
-        <section className="space-y-6">
-          <MyCustomRequests />
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+              <Package className="h-5 w-5 text-maroon" aria-hidden="true" />
+              طلبات المتجر
+            </h2>
+            <WhatsAppContactButton message="مرحبا Petal، عندي استفسار بخصوص طلب من المتجر." />
+          </div>
           {ordersLoading && (
             <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
               جار تحميل الطلبات...
@@ -343,9 +369,26 @@ export function AccountPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={trackingCode === order.orderCode}
+                  <div className="flex flex-wrap gap-2">
+                    <WhatsAppContactButton
+                      label="تواصل تأكيد العربون عن طريق الواتساب"
+                      message={[
+                        'مرحبا Petal، عايز أأكد عربون طلبي.',
+                        `رقم الطلب: ${order.orderCode}`,
+                        `الاسم: ${customer.name}`,
+                        `رقم الموبايل: ${customer.mobile}`,
+                        `المنتجات: ${order.items.map((item) => `${item.productName} × ${item.quantity}`).join('، ')}`,
+                        `المنطقة: ${order.zoneName}`,
+                        `الإجمالي: ${order.total} ج.م.`,
+                        `العربون المطلوب: ${order.depositDue} ج.م.`,
+                        `العربون المدفوع: ${order.depositPaid} ج.م.`,
+                        `المتبقي عند الاستلام: ${order.remainder} ج.م.`,
+                        `حالة الطلب: ${order.statusLabel}`,
+                      ].join('\n')}
+                    />
+                    <button
+                      type="button"
+                      disabled={trackingCode === order.orderCode}
                     onClick={() => void handleTrackOrder(order.orderCode)}
                     className="min-h-11 rounded-[14px] border border-border-strong bg-cream px-4 text-sm font-bold text-maroon hover:border-maroon hover:bg-surface-blush"
                   >
@@ -353,8 +396,9 @@ export function AccountPage() {
                       ? 'جار التحميل...'
                       : expanded
                         ? 'إخفاء التتبع'
-                        : 'تتبع الحالة'}
-                  </button>
+                          : 'تتبع الحالة'}
+                    </button>
+                  </div>
                 </div>
 
                 {expanded && trackedOrder && (
@@ -377,6 +421,9 @@ export function AccountPage() {
           })}
         </section>
       )}
+
+      {/* Tab: Custom Design Requests */}
+      {tab === 'custom' && <MyCustomRequests />}
 
       {/* Tab 2: My Profile */}
       {tab === 'profile' && (

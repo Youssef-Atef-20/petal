@@ -793,7 +793,7 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
       type: 'custom_quote',
       title: 'وصل السعر المقترح لطلبك الخاص',
       message: `السعر المقترح ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م. ومدة التنفيذ ${updated.quotedLeadTime}. افتح حسابك للموافقة أو الرفض.`,
-      link: '/account',
+      link: '/account?tab=custom',
       entityType: 'custom_request',
       entityId: String(updated._id),
     });
@@ -802,7 +802,7 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
       type: 'custom_quote_rejected',
       title: 'تعذر تنفيذ طلب التصميم الخاص',
       message: 'بعد مراجعة طلب التصميم الخاص تعذر تنفيذه حاليا. يمكنك التواصل عبر واتساب لبحث بديل.',
-      link: '/account',
+      link: '/account?tab=custom',
       entityType: 'custom_request',
       entityId: String(updated._id),
     });

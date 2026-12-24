@@ -1,17 +1,21 @@
 import { Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiFetch, type ApiMyCustomRequest } from '../api/client';
 import { Price } from './Price';
 import { StatusPill } from './StatusPill';
+import { useAppSelector } from '../store/hooks';
+import { WhatsAppContactButton } from './WhatsAppContactButton';
 
 const STATUS_LABELS: Record<ApiMyCustomRequest['status'], string> = {
   new: 'قيد المراجعة',
   quoted: 'وصل السعر المقترح',
-  accepted: 'تمت الموافقة على السعر',
+  accepted: 'بانتظار العربون',
   rejected: 'تم الرفض',
 };
 
 export function MyCustomRequests() {
+  const { customer } = useAppSelector((state) => state.auth);
   const [requests, setRequests] = useState<ApiMyCustomRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,14 +63,41 @@ export function MyCustomRequests() {
     }
   };
 
-  if (!loading && !error && requests.length === 0) return null;
+  if (!loading && !error && requests.length === 0) {
+    return (
+      <section aria-label="طلبات التصميم الخاص" className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+          <Sparkles className="h-5 w-5 text-maroon" aria-hidden="true" />
+          طلبات التصميم الخاص
+        </h2>
+        <div className="rounded-[18px] border border-border bg-surface p-8 text-center">
+          <p className="text-sm text-muted">
+            لا توجد طلبات تصميم خاص على هذا الحساب حتى الآن. طلبات المنتجات الجاهزة من المتجر
+            موجودة في تبويب طلبات المتجر.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link
+              to="/custom-design"
+              className="inline-flex min-h-11 items-center justify-center rounded-[14px] bg-maroon px-5 text-sm font-bold text-white hover:bg-maroon-dark"
+            >
+              اطلب تصميم خاص
+            </Link>
+            <WhatsAppContactButton message="مرحبا Petal، عندي استفسار بخصوص طلب تصميم خاص." />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="طلبات التصميم الخاص" className="space-y-3">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-        <Sparkles className="h-5 w-5 text-maroon" aria-hidden="true" />
-        طلبات التصميم الخاص
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+          <Sparkles className="h-5 w-5 text-maroon" aria-hidden="true" />
+          طلبات التصميم الخاص
+        </h2>
+        <WhatsAppContactButton message="مرحبا Petal، عندي استفسار بخصوص طلب تصميم خاص." />
+      </div>
 
       {loading && (
         <div className="rounded-[18px] border border-border bg-surface p-6 text-center text-sm text-muted">
@@ -166,9 +197,29 @@ export function MyCustomRequests() {
             </div>
           )}
 
+          <div>
+            <WhatsAppContactButton
+              label="تواصل تأكيد العربون عن طريق الواتساب"
+              message={[
+                'مرحبا Petal، عايز أأكد عربون طلب التصميم الخاص بتاعي.',
+                customer ? `الاسم: ${customer.name}` : '',
+                customer ? `رقم الموبايل: ${customer.mobile}` : '',
+                `وصف الطلب: ${request.description}`,
+                request.quotedPrice !== null ? `السعر المقترح: ${request.quotedPrice} ج.م.` : '',
+                request.quotedDeposit !== null
+                  ? `العربون المطلوب: ${request.quotedDeposit} ج.م.`
+                  : '',
+                request.quotedLeadTime ? `مدة التنفيذ: ${request.quotedLeadTime}` : '',
+                `حالة الطلب: ${STATUS_LABELS[request.status]}`,
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            />
+          </div>
+
           {request.status === 'accepted' && (
             <p className="rounded-[14px] bg-success-bg p-3 text-sm font-semibold text-success">
-              تمت الموافقة على السعر. سيتم التواصل عبر واتساب لتأكيد العربون وبدء التنفيذ.
+              بانتظار العربون علشان نبدأ نشتغل على طلبك. تواصل معانا على واتساب لتأكيد التحويل، وأول ما يوصل هنبدأ التنفيذ على طول.
             </p>
           )}
         </article>
