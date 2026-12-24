@@ -5,6 +5,7 @@ import { ApiError, apiFetch, type AdminOrder } from '../../api/client';
 import { FilterChips, type FilterChipOption } from '../../components/FilterChips';
 import { Price } from '../../components/Price';
 import { StatusPill } from '../../components/StatusPill';
+import { orderStatusTone } from '../../utils/orderStatus';
 
 type OrderFilter =
   | 'all'
@@ -107,15 +108,7 @@ export function AdminOrdersPage() {
                   </div>
                   <StatusPill
                     label={order.statusLabel}
-                    tone={
-                      order.status === 'cancelled'
-                        ? 'danger'
-                        : order.status === 'delivered' || order.status === 'ready'
-                          ? 'success'
-                          : order.status === 'awaiting_deposit'
-                            ? 'warning'
-                            : 'info'
-                    }
+                    tone={orderStatusTone(order.status)}
                   />
                 </div>
                 <div className="flex items-center justify-between border-t border-border pt-3">
@@ -156,7 +149,7 @@ export function AdminOrdersPage() {
                     <td className="px-4 py-3 font-medium text-ink">{order.customerName}</td>
                     <td className="px-4 py-3 text-muted">{order.zoneSnapshot.name}</td>
                     <td className="px-4 py-3">
-                      <StatusPill label={order.statusLabel} tone="info" />
+                      <StatusPill label={order.statusLabel} tone={orderStatusTone(order.status)} />
                     </td>
                     <td className="px-4 py-3">
                       <Price amount={order.total} className="text-ink" />

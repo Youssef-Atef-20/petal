@@ -7,6 +7,7 @@ import { FormField } from '../components/FormField';
 import { MyCustomRequests } from '../components/MyCustomRequests';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
+import { orderStatusTone } from '../utils/orderStatus';
 import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { clearAuthSession, setCustomerSession, type CustomerUser } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -326,15 +327,7 @@ export function AccountPage() {
                   </div>
                   <StatusPill
                     label={order.statusLabel}
-                    tone={
-                      order.status === 'cancelled'
-                        ? 'danger'
-                        : order.status === 'delivered' || order.status === 'ready'
-                          ? 'success'
-                          : order.status === 'awaiting_deposit'
-                            ? 'warning'
-                            : 'info'
-                    }
+                    tone={orderStatusTone(order.status)}
                   />
                 </div>
 

@@ -5,6 +5,7 @@ import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
+import { orderStatusTone } from '../utils/orderStatus';
 import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
 
 interface TrackedOrder {
@@ -143,15 +144,7 @@ export function OrderTrackingPage() {
             </div>
             <StatusPill
               label={result.statusLabel}
-              tone={
-                result.status === 'cancelled'
-                  ? 'danger'
-                  : result.status === 'delivered' || result.status === 'ready'
-                    ? 'success'
-                    : result.status === 'awaiting_deposit'
-                      ? 'warning'
-                      : 'info'
-              }
+              tone={orderStatusTone(result.status)}
             />
           </div>
 

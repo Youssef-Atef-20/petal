@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiFetch, type AdminOrder } from '../../api/client';
 import { Price } from '../../components/Price';
 import { StatusPill } from '../../components/StatusPill';
+import { orderStatusTone } from '../../utils/orderStatus';
 
 export function AdminOrderDetailPage() {
   const { orderId } = useParams();
@@ -131,15 +132,7 @@ export function AdminOrderDetailPage() {
         </div>
         <StatusPill
           label={order.statusLabel}
-          tone={
-            order.status === 'cancelled'
-              ? 'danger'
-              : order.status === 'delivered' || order.status === 'ready'
-                ? 'success'
-                : order.status === 'awaiting_deposit'
-                  ? 'warning'
-                  : 'info'
-          }
+          tone={orderStatusTone(order.status)}
         />
       </div>
 
