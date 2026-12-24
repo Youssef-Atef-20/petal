@@ -158,6 +158,7 @@ const PaymentRecordSchema = new Schema<IPaymentRecord>(
 
 export interface ICustomRequest {
   _id: Types.ObjectId;
+  customerId?: Types.ObjectId | null;
   customerName: string;
   mobile: string;
   description: string;
@@ -166,14 +167,17 @@ export interface ICustomRequest {
   quotedPrice?: number;
   quotedLeadTime?: string;
   quotedDeposit?: number;
+  quoteNote?: string;
+  customerDecisionAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const CustomRequestSchema = new Schema<ICustomRequest>(
   {
+    customerId: { type: Schema.Types.ObjectId, ref: 'Customer', default: null, index: true },
     customerName: { type: String, required: true, trim: true, maxlength: 100 },
-    mobile: { type: String, required: true, trim: true },
+    mobile: { type: String, required: true, trim: true, index: true },
     description: { type: String, required: true, trim: true, maxlength: 1000 },
     referenceImageIds: { type: [String], default: [] },
     status: {
@@ -185,6 +189,8 @@ const CustomRequestSchema = new Schema<ICustomRequest>(
     quotedPrice: { type: Number, min: 0 },
     quotedLeadTime: { type: String, maxlength: 80 },
     quotedDeposit: { type: Number, min: 0 },
+    quoteNote: { type: String, trim: true, maxlength: 400 },
+    customerDecisionAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

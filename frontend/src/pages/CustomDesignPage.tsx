@@ -1,18 +1,25 @@
 import { CheckCircle2, ImagePlus, Sparkles } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, apiFetch, uploadToCloudinarySigned } from '../api/client';
 import { FormField } from '../components/FormField';
+import { useAppSelector } from '../store/hooks';
 import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
 
 export function CustomDesignPage() {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const { role, customer, initialized } = useAppSelector((state) => state.auth);
+  const [nameOverride, setName] = useState<string | null>(null);
+  const [phoneOverride, setPhone] = useState<string | null>(null);
+  const name = nameOverride ?? (role === 'customer' ? (customer?.name ?? '') : '');
+  const phone = phoneOverride ?? (role === 'customer' ? (customer?.mobile ?? '') : '');
   const [idea, setIdea] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; idea?: string }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedMessage, setSubmittedMessage] = useState('');
+
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -53,7 +60,7 @@ export function CustomDesignPage() {
         }
       }
 
-      await apiFetch('/api/custom-requests', {
+      const res = await apiFetch<{ request: { message: string } }>('/api/custom-requests', {
         method: 'POST',
         body: JSON.stringify({
           customerName: name.trim(),
@@ -62,12 +69,13 @@ export function CustomDesignPage() {
           referenceImageIds,
         }),
       });
+      setSubmittedMessage(res.request.message);
       setSubmitted(true);
     } catch (err) {
       setSubmitError(
         err instanceof ApiError
           ? err.message
-          : 'تعذر إرسال الطلب الآن، حاول مرة أخرى أو تواصلي معنا عبر واتساب.',
+          : 'تعذر إرسال الطلب الآن، حاول مرة أخرى أو تواصل معنا عبر واتساب.',
       );
     } finally {
       setSubmitting(false);
@@ -83,8 +91,7 @@ export function CustomDesignPage() {
           </div>
           <h1 className="text-2xl font-extrabold text-ink">تم استلام طلب التصميم بنجاح</h1>
           <p className="text-sm leading-relaxed text-muted sm:text-base">
-            طلبات التخصيص الكامل لا تسعر أو تؤكد تلقائيا. سنراجع فكرتك ونتواصل معك عبر واتساب
-            لتوضيح إمكانية التنفيذ والسعر والمدة قبل طلب أي عربون.
+{submittedMessage}
           </p>
           <button
             type="button"
@@ -115,6 +122,28 @@ export function CustomDesignPage() {
           وتحديد السعر ومدة التنفيذ.
         </p>
       </div>
+
+      {initialized && role !== 'customer' && (
+        <div className="mb-4 rounded-[16px] border border-blush bg-surface-blush/70 p-4 text-sm leading-relaxed text-ink">
+          <p className="font-bold">سجل دخول قبل إرسال الطلب علشان يوصلك السعر هنا.</p>
+          <p className="mt-1 text-muted">
+            لو بعت الطلب وانت مسجل دخول، السعر المقترح هيظهر في حسابك وهيوصلك إشعار، وتقدر توافق
+            أو ترفض من الموقع. لو بعت كضيف، التواصل هيكون على واتساب بس.
+          </p>
+          <Link
+            to="/login"
+            state={{ from: '/custom-design' }}
+            className="mt-3 inline-flex min-h-11 items-center rounded-[14px] bg-maroon px-4 font-bold text-white hover:bg-maroon-dark"
+          >
+            تسجيل الدخول أو إنشاء حساب
+          </Link>
+        </div>
+      )}
+      {initialized && role === 'customer' && (
+        <div className="mb-4 rounded-[16px] border border-success/25 bg-success-bg p-4 text-sm font-semibold text-success">
+          انت مسجل دخول، الطلب هيتربط بحسابك والسعر المقترح هيوصلك في الإشعارات وحسابك.
+        </div>
+      )}
 
       <form
         onSubmit={handleSubmit}
@@ -159,7 +188,7 @@ export function CustomDesignPage() {
               setIdea(e.target.value);
               if (errors.idea) setErrors((p) => ({ ...p, idea: undefined }));
             }}
-            placeholder="اذكري نوع القطعة، الألوان المفضلة، المقاس، أو المناسبة..."
+            placeholder="اذكر نوع القطعة، الألوان المفضلة، المقاس، أو المناسبة..."
             className={fieldInputClass(Boolean(errors.idea))}
           />
         </FormField>

@@ -7,7 +7,7 @@ import { fieldInputClass } from '../../utils/format';
 const STATUS_LABELS: Record<ApiCustomRequest['status'], string> = {
   new: 'جديد',
   quoted: 'تم التسعير',
-  accepted: 'مقبول',
+  accepted: 'الزبون وافق على السعر',
   rejected: 'مرفوض',
 };
 
@@ -19,6 +19,7 @@ export function AdminCustomRequestsPage() {
   const [quotedPrice, setQuotedPrice] = useState('');
   const [quotedDeposit, setQuotedDeposit] = useState('');
   const [quotedLeadTime, setQuotedLeadTime] = useState('');
+  const [quoteNote, setQuoteNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   const loadRequests = async () => {
@@ -58,6 +59,7 @@ export function AdminCustomRequestsPage() {
     setQuotedPrice(req.quotedPrice !== undefined ? String(req.quotedPrice) : '');
     setQuotedDeposit(req.quotedDeposit !== undefined ? String(req.quotedDeposit) : '');
     setQuotedLeadTime(req.quotedLeadTime ?? '');
+    setQuoteNote(req.quoteNote ?? '');
   };
 
   const saveQuote = async (id: string, status: 'quoted' | 'accepted' | 'rejected') => {
@@ -71,15 +73,26 @@ export function AdminCustomRequestsPage() {
           quotedPrice: quotedPrice ? Number(quotedPrice) : undefined,
           quotedDeposit: quotedDeposit ? Number(quotedDeposit) : undefined,
           quotedLeadTime: quotedLeadTime.trim() || undefined,
+          quoteNote: quoteNote.trim() || undefined,
         }),
       });
       setEditingId(null);
       await loadRequests();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر حفظ التسعير.');
+      setError(err instanceof ApiError ? err.message : 'تعذر إرسال السعر للزبون.');
     } finally {
       setSaving(false);
     }
+  };
+
+  const whatsappQuoteUrl = (req: ApiCustomRequest) => {
+    const digits = req.mobile.replace(/\D/g, '');
+    const number = digits.startsWith('20') ? digits : `20${digits.replace(/^0/, '')}`;
+    const text =
+      req.quotedPrice !== undefined
+        ? `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal: السعر المقترح ${req.quotedPrice} ج.م.، العربون ${req.quotedDeposit ?? ''} ج.م.، ومدة التنفيذ ${req.quotedLeadTime ?? ''}. ${req.quoteNote ?? ''}`
+        : `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal.`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   };
 
   return (
@@ -114,6 +127,11 @@ export function AdminCustomRequestsPage() {
                 <h2 className="text-base font-bold text-ink">{req.customerName}</h2>
                 <p dir="ltr" className="text-start text-sm text-muted">
                   {req.mobile}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-muted">
+                  {req.customerId
+                    ? 'عنده حساب، السعر هيوصله في الإشعارات وحسابه'
+                    : 'ضيف من غير حساب، ابعت السعر على واتساب'}
                 </p>
               </div>
               <StatusPill
@@ -163,6 +181,7 @@ export function AdminCustomRequestsPage() {
                   </span>
                 )}
                 {req.quotedLeadTime && <span>المدة: {req.quotedLeadTime}</span>}
+                {req.quoteNote && <span className="w-full text-muted">{req.quoteNote}</span>}
               </div>
             )}
 
@@ -193,6 +212,13 @@ export function AdminCustomRequestsPage() {
                     className={fieldInputClass(false)}
                   />
                 </div>
+                <textarea
+                  rows={2}
+                  value={quoteNote}
+                  onChange={(e) => setQuoteNote(e.target.value)}
+                  placeholder="ملحوظة للزبون مع السعر (اختياري)"
+                  className={fieldInputClass(false)}
+                />
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -200,15 +226,7 @@ export function AdminCustomRequestsPage() {
                     onClick={() => void saveQuote(req._id, 'quoted')}
                     className="min-h-11 rounded-[14px] bg-maroon px-4 text-sm font-bold text-white"
                   >
-                    حفظ التسعير
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void saveQuote(req._id, 'accepted')}
-                    className="min-h-11 rounded-[14px] bg-success px-4 text-sm font-bold text-white"
-                  >
-                    قبول الطلب
+                    إرسال السعر للزبون
                   </button>
                   <button
                     type="button"
@@ -228,13 +246,23 @@ export function AdminCustomRequestsPage() {
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => startQuote(req)}
-                className="min-h-11 rounded-[14px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
-              >
-                تسعير أو تحديث الحالة
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => startQuote(req)}
+                  className="min-h-11 rounded-[14px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
+                >
+                  {req.status === 'quoted' ? 'تعديل السعر وإعادة إرساله' : 'تسعير وإرسال للزبون'}
+                </button>
+                <a
+                  href={whatsappQuoteUrl(req)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-[14px] border border-success/40 bg-success-bg px-4 text-sm font-bold text-success hover:border-success"
+                >
+                  إرسال على واتساب
+                </a>
+              </div>
             )}
           </article>
         ))}

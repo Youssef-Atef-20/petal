@@ -11,6 +11,7 @@ import {
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { NotificationBell } from '../components/NotificationBell';
 import { clearAuthSession } from '../store/authSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 
@@ -57,6 +58,9 @@ export function AdminLayout() {
               {admin ? 'مرحبا بك في لوحة التحكم' : 'لوحة الإدارة'}
             </p>
           </div>
+          {role === 'admin' && (
+            <NotificationBell endpoint="/api/admin/notifications" />
+          )}
         </div>
 
         <nav className="flex-1 space-y-1.5 overflow-y-auto p-3">
@@ -106,14 +110,19 @@ export function AdminLayout() {
           <span className="brand-wordmark text-xl font-semibold text-maroon">Petal</span>
           <span className="text-sm font-bold text-ink">لوحة الإدارة</span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="touch-target inline-flex min-h-11 items-center gap-1 rounded-[16px] px-3 text-sm font-semibold text-danger hover:bg-danger-bg"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          <span>خروج</span>
-        </button>
+        <div className="flex items-center gap-1">
+          {role === 'admin' && (
+            <NotificationBell endpoint="/api/admin/notifications" />
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="touch-target inline-flex min-h-11 items-center gap-1 rounded-[16px] px-3 text-sm font-semibold text-danger hover:bg-danger-bg"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>خروج</span>
+          </button>
+        </div>
       </header>
 
       <main className="min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">

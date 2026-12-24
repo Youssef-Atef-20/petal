@@ -8,6 +8,7 @@ import {
 } from '../domain/orders.js';
 import { optionalCustomer, orderCreateLimiter, trackLimiter, type AuthedRequest } from '../middleware/auth.js';
 import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js';
+import { notifyAdmin } from '../models/notification.js';
 import { CustomRequest, Order } from '../models/orders.js';
 import {
   createSignedUploadParams,
@@ -381,6 +382,15 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     ],
   });
 
+  await notifyAdmin({
+    type: 'order_created',
+    title: 'طلب جديد',
+    message: `طلب جديد رقم ${created.orderCode} من ${created.customerName} بإجمالي ${created.total} ج.م.`,
+    link: `/admin/orders/${created._id}`,
+    entityType: 'order',
+    entityId: String(created._id),
+  });
+
   res.status(201).json({
     reused: false,
     order: {
@@ -461,7 +471,7 @@ publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Respo
   });
 });
 
-publicRouter.post('/custom-requests', orderCreateLimiter, async (req: Request, res: Response) => {
+publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, async (req: AuthedRequest, res: Response) => {
   const parsed = createCustomRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -472,6 +482,7 @@ publicRouter.post('/custom-requests', orderCreateLimiter, async (req: Request, r
   }
 
   const created = await CustomRequest.create({
+    customerId: req.customer?.sub ?? null,
     customerName: parsed.data.customerName,
     mobile: normalizeEgyptianPhone(parsed.data.mobile),
     description: parsed.data.description,
@@ -479,11 +490,23 @@ publicRouter.post('/custom-requests', orderCreateLimiter, async (req: Request, r
     status: 'new',
   });
 
+  await notifyAdmin({
+    type: 'custom_request_created',
+    title: 'طلب تصميم خاص جديد',
+    message: `طلب تصميم خاص جديد من ${created.customerName}: ${created.description.slice(0, 120)}`,
+    link: '/admin/custom-requests',
+    entityType: 'custom_request',
+    entityId: String(created._id),
+  });
+
   res.status(201).json({
     request: {
       id: String(created._id),
       status: created.status,
-      message: 'تم استلام طلب التصميم الخاص بنجاح، وسيتم التواصل بعد مراجعته وتحديد السعر والمدة.',
+      linkedToAccount: Boolean(created.customerId),
+      message: created.customerId
+        ? 'تم استلام طلب التصميم الخاص بنجاح. سيظهر السعر المقترح في حسابك وفي الإشعارات بعد مراجعته.'
+        : 'تم استلام طلب التصميم الخاص بنجاح، وسيتم التواصل عبر واتساب بعد مراجعته وتحديد السعر والمدة.',
     },
   });
 });

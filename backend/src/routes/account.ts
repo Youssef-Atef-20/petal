@@ -5,8 +5,14 @@ import { ORDER_STATUS_LABELS, normalizeEgyptianPhone } from '../domain/orders.js
 import { requireCsrf, requireCustomer, type AuthedRequest } from '../middleware/auth.js';
 import { DeliveryZone } from '../models/catalog.js';
 import { Customer } from '../models/customer.js';
-import { Order } from '../models/orders.js';
-import { changePasswordSchema, updateProfileSchema } from '../validation/schemas.js';
+import { Notification, notifyAdmin } from '../models/notification.js';
+import { CustomRequest, Order } from '../models/orders.js';
+import {
+  changePasswordSchema,
+  customerQuoteDecisionSchema,
+  objectIdSchema,
+  updateProfileSchema,
+} from '../validation/schemas.js';
 
 export const accountRouter = Router();
 
@@ -227,4 +233,121 @@ accountRouter.get('/orders/:orderCode', async (req: AuthedRequest, res: Response
       createdAt: order.createdAt,
     },
   });
+});
+
+// --- Customer custom requests and quote decision ---
+
+accountRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) => {
+  const requests = await CustomRequest.find({ customerId: req.customer!.sub })
+    .sort({ createdAt: -1 })
+    .select(
+      'description status quotedPrice quotedLeadTime quotedDeposit quoteNote customerDecisionAt createdAt updatedAt',
+    )
+    .lean();
+
+  res.json({
+    requests: requests.map((r) => ({
+      id: String(r._id),
+      description: r.description,
+      status: r.status,
+      quotedPrice: r.quotedPrice ?? null,
+      quotedLeadTime: r.quotedLeadTime ?? null,
+      quotedDeposit: r.quotedDeposit ?? null,
+      quoteNote: r.quoteNote ?? '',
+      customerDecisionAt: r.customerDecisionAt ?? null,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    })),
+  });
+});
+
+accountRouter.post(
+  '/custom-requests/:id/decision',
+  async (req: AuthedRequest, res: Response) => {
+    const idCheck = objectIdSchema.safeParse(req.params.id);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'INVALID_ID', message: 'معرف الطلب الخاص غير صالح.' });
+      return;
+    }
+
+    const parsed = customerQuoteDecisionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+      return;
+    }
+
+    // Only the owner can decide, and only while a quote is waiting
+    const updated = await CustomRequest.findOneAndUpdate(
+      { _id: idCheck.data, customerId: req.customer!.sub, status: 'quoted' },
+      { $set: { status: parsed.data.decision, customerDecisionAt: new Date() } },
+      { returnDocument: 'after', runValidators: true },
+    );
+
+    if (!updated) {
+      res.status(409).json({
+        error: 'QUOTE_NOT_AVAILABLE',
+        message: 'هذا السعر المقترح غير متاح للموافقة أو الرفض حاليا.',
+      });
+      return;
+    }
+
+    const accepted = parsed.data.decision === 'accepted';
+    await notifyAdmin({
+      type: accepted ? 'custom_quote_accepted' : 'custom_quote_rejected',
+      title: accepted ? 'الزبون وافق على السعر المقترح' : 'الزبون رفض السعر المقترح',
+      message: accepted
+        ? `وافق ${updated.customerName} على سعر الطلب الخاص ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م.`
+        : `رفض ${updated.customerName} السعر المقترح للطلب الخاص ${updated.quotedPrice} ج.م.`,
+      link: '/admin/custom-requests',
+      entityType: 'custom_request',
+      entityId: String(updated._id),
+    });
+
+    res.json({
+      request: {
+        id: String(updated._id),
+        status: updated.status,
+        message: accepted
+          ? 'تمت الموافقة على السعر المقترح. سيتم التواصل لتأكيد العربون وبدء التنفيذ.'
+          : 'تم رفض السعر المقترح.',
+      },
+    });
+  },
+);
+
+// --- Customer notifications ---
+
+accountRouter.get('/notifications', async (req: AuthedRequest, res: Response) => {
+  const filter = { audience: 'customer' as const, customerId: req.customer!.sub };
+  const [notifications, unreadCount] = await Promise.all([
+    Notification.find(filter).sort({ createdAt: -1 }).limit(50).lean(),
+    Notification.countDocuments({ ...filter, readAt: null }),
+  ]);
+  res.json({ notifications, unreadCount });
+});
+
+accountRouter.patch('/notifications/:id/read', async (req: AuthedRequest, res: Response) => {
+  const idCheck = objectIdSchema.safeParse(req.params.id);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'INVALID_ID', message: 'معرف الإشعار غير صالح.' });
+    return;
+  }
+  await Notification.updateOne(
+    {
+      _id: idCheck.data,
+      audience: 'customer',
+      customerId: req.customer!.sub,
+      readAt: null,
+    },
+    { $set: { readAt: new Date() } },
+  );
+  res.json({ ok: true });
+});
+
+accountRouter.post('/notifications/read-all', async (req: AuthedRequest, res: Response) => {
+  await Notification.updateMany(
+    { audience: 'customer', customerId: req.customer!.sub, readAt: null },
+    { $set: { readAt: new Date() } },
+  );
+  res.json({ ok: true });
 });

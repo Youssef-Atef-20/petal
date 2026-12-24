@@ -201,11 +201,41 @@ export const updateSettingsSchema = z.object({
   announcementText: z.string().trim().max(200).optional(),
 });
 
-export const quoteCustomRequestSchema = z.object({
-  status: z.enum(['quoted', 'accepted', 'rejected']),
-  quotedPrice: z.number().min(0).max(50000).optional(),
-  quotedLeadTime: z.string().trim().max(80).optional(),
-  quotedDeposit: z.number().min(0).max(50000).optional(),
+export const quoteCustomRequestSchema = z
+  .object({
+    status: z.enum(['quoted', 'accepted', 'rejected']),
+    quotedPrice: z
+      .number()
+      .min(1, 'السعر المقترح يجب أن يكون أكبر من صفر.')
+      .max(50000)
+      .optional(),
+    quotedLeadTime: z.string().trim().max(80).optional(),
+    quotedDeposit: z.number().min(0).max(50000).optional(),
+    quoteNote: z.string().trim().max(400).optional(),
+  })
+  .refine(
+    (data) =>
+      data.status !== 'quoted' ||
+      (data.quotedPrice !== undefined &&
+        data.quotedDeposit !== undefined &&
+        Boolean(data.quotedLeadTime?.trim())),
+    {
+      message: 'عند إرسال السعر المقترح يجب إدخال السعر والعربون ومدة التنفيذ.',
+    },
+  )
+  .refine(
+    (data) =>
+      data.quotedPrice === undefined ||
+      data.quotedDeposit === undefined ||
+      data.quotedDeposit <= data.quotedPrice,
+    {
+      message: 'العربون لا يمكن أن يكون أكبر من السعر المقترح.',
+      path: ['quotedDeposit'],
+    },
+  );
+
+export const customerQuoteDecisionSchema = z.object({
+  decision: z.enum(['accepted', 'rejected']),
 });
 
 export const signUploadSchema = z.object({

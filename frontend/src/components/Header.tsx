@@ -6,6 +6,7 @@ import { clearAuthSession } from '../store/authSlice';
 import { selectCartCount } from '../store/cartSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { toArabicIndic } from '../utils/format';
+import { NotificationBell } from './NotificationBell';
 import { PetalLogo } from './PetalLogo';
 
 const NAV_LINKS = [
@@ -127,6 +128,7 @@ export function Header() {
 
           {role === 'customer' && customer ? (
             <div className="flex items-center gap-1">
+              <NotificationBell endpoint="/api/account/notifications" />
               <Link
                 to="/account"
                 aria-label="حسابي"
@@ -145,12 +147,15 @@ export function Header() {
               </button>
             </div>
           ) : role === 'admin' ? (
-            <Link
-              to="/admin/orders"
-              className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[16px] bg-maroon px-3 text-xs font-bold text-white sm:text-sm"
-            >
-              <span>لوحة الإدارة</span>
-            </Link>
+            <>
+              <NotificationBell endpoint="/api/admin/notifications" />
+              <Link
+                to="/admin/orders"
+                className="touch-target inline-flex min-h-11 items-center gap-1.5 rounded-[16px] bg-maroon px-3 text-xs font-bold text-white sm:text-sm"
+              >
+                <span>لوحة الإدارة</span>
+              </Link>
+            </>
           ) : (
             <Link
               to="/login"

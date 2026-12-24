@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError, apiFetch, type ApiZone } from '../api/client';
 import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
+import { MyCustomRequests } from '../components/MyCustomRequests';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
 import { clearAuthSession, setCustomerSession, type CustomerUser } from '../store/authSlice';
@@ -266,7 +267,8 @@ export function AccountPage() {
 
       {/* Tab 1: My Orders */}
       {tab === 'orders' && (
-        <section className="space-y-4">
+        <section className="space-y-6">
+          <MyCustomRequests />
           {ordersLoading && (
             <div className="rounded-[18px] border border-border bg-surface p-8 text-center text-sm text-muted">
               جار تحميل الطلبات...

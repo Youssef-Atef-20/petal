@@ -163,6 +163,7 @@ export interface AdminOrder {
 
 export interface ApiCustomRequest {
   _id: string;
+  customerId?: string | null;
   customerName: string;
   mobile: string;
   description: string;
@@ -172,7 +173,32 @@ export interface ApiCustomRequest {
   quotedPrice?: number;
   quotedLeadTime?: string;
   quotedDeposit?: number;
+  quoteNote?: string;
+  customerDecisionAt?: string | null;
   createdAt: string;
+}
+
+export interface ApiNotification {
+  _id: string;
+  type: string;
+  title: string;
+  message: string;
+  link: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ApiMyCustomRequest {
+  id: string;
+  description: string;
+  status: 'new' | 'quoted' | 'accepted' | 'rejected';
+  quotedPrice: number | null;
+  quotedLeadTime: string | null;
+  quotedDeposit: number | null;
+  quoteNote: string;
+  customerDecisionAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SignedUploadParams {
