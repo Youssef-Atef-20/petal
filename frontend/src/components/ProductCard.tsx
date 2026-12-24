@@ -15,9 +15,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const categoryLabel =
     typeof product.category === 'object' && product.category
       ? product.category.name
-      : product.line === 'mug'
-        ? 'مجات استراس'
-        : 'اكسسوارات يدوية';
+      : 'منتجات Petal';
 
   const rawUrl = product.images[0]?.url || '/images/hero-petal.jpg';
   const imageUrl = optimizeImageUrl(rawUrl, 600);

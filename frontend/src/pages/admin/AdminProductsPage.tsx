@@ -17,7 +17,6 @@ interface ProductFormState {
   name: string;
   slug: string;
   category: string;
-  line: 'accessory' | 'mug';
   shortDescription: string;
   description: string;
   basePrice: string;
@@ -32,7 +31,6 @@ const EMPTY_FORM: ProductFormState = {
   name: '',
   slug: '',
   category: '',
-  line: 'accessory',
   shortDescription: '',
   description: '',
   basePrice: '150',
@@ -118,7 +116,6 @@ export function AdminProductsPage() {
       name: product.name,
       slug: product.slug,
       category: categoryId,
-      line: product.line,
       shortDescription: product.shortDescription,
       description: product.description,
       basePrice: String(product.basePrice),
@@ -158,8 +155,8 @@ export function AdminProductsPage() {
     setSuccessMsg(null);
 
     const price = Number(form.basePrice);
-    if (!form.name.trim() || !form.slug.trim() || !form.category || Number.isNaN(price) || price < 0) {
-      setError('يرجى إدخال اسم المنتج والرابط المختصر والفئة والسعر بشكل صحيح.');
+    if (!form.name.trim() || !form.slug.trim() || !form.category || Number.isNaN(price) || price <= 0) {
+      setError('يرجى إدخال اسم المنتج والرابط المختصر والفئة وسعر أكبر من صفر.');
       return;
     }
 
@@ -168,7 +165,6 @@ export function AdminProductsPage() {
       name: form.name.trim(),
       slug: form.slug.trim().toLowerCase(),
       category: form.category,
-      line: form.line,
       shortDescription: form.shortDescription.trim(),
       description: form.description.trim(),
       basePrice: price,
@@ -317,14 +313,9 @@ export function AdminProductsPage() {
               <select
                 id="prod-category"
                 value={form.category}
-                onChange={(e) => {
-                  const cat = categories.find((c) => c._id === e.target.value);
-                  setForm((p) => ({
-                    ...p,
-                    category: e.target.value,
-                    line: cat?.line ?? p.line,
-                  }));
-                }}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, category: e.target.value }))
+                }
                 className={fieldInputClass(false)}
               >
                 <option value="">اختيار الفئة...</option>
@@ -340,7 +331,7 @@ export function AdminProductsPage() {
               <input
                 id="prod-price"
                 type="number"
-                min={0}
+                min={1}
                 value={form.basePrice}
                 onChange={(e) => setForm((p) => ({ ...p, basePrice: e.target.value }))}
                 className={fieldInputClass(false)}
@@ -391,7 +382,6 @@ export function AdminProductsPage() {
             />
           </FormField>
 
-          {/* Cloudinary image upload */}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-ink">صور المنتج</p>
             <div className="flex flex-wrap items-center gap-3">

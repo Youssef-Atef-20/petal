@@ -129,14 +129,12 @@ export function ProductDetailPage() {
   const categoryName =
     typeof product.category === 'object' && product.category
       ? product.category.name
-      : product.line === 'mug'
-        ? 'مجات استراس'
-        : 'اكسسوارات يدوية';
+      : 'منتجات Petal';
 
   const categorySlug =
     typeof product.category === 'object' && product.category
       ? product.category.slug
-      : product.line;
+      : 'all';
 
   const productionWindow = formatLeadTime(product.leadTimeDaysMin, product.leadTimeDaysMax);
   const images =
@@ -200,9 +198,8 @@ export function ProductDetailPage() {
                   onClick={() => setSelectedImage(idx)}
                   aria-label={`عرض الصورة ${idx + 1} للمنتج`}
                   aria-pressed={selectedImage === idx}
-                  className={`h-20 w-20 overflow-hidden rounded-[14px] border-2 transition-colors ${
-                    selectedImage === idx ? 'border-maroon' : 'border-border'
-                  }`}
+                  className={`h-20 w-20 overflow-hidden rounded-[14px] border-2 transition-colors ${selectedImage === idx ? 'border-maroon' : 'border-border'
+                    }`}
                 >
                   <img
                     src={optimizeImageUrl(img.url, 160)}
@@ -262,11 +259,10 @@ export function ProductDetailPage() {
                           onClick={() =>
                             setSelectValues((prev) => ({ ...prev, [group.id]: choice.id }))
                           }
-                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border px-4 py-2 text-sm font-semibold transition-colors ${
-                            active
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border px-4 py-2 text-sm font-semibold transition-colors ${active
                               ? 'border-maroon bg-maroon text-white'
                               : 'border-border-strong bg-cream text-ink hover:border-maroon hover:bg-surface-blush'
-                          }`}
+                            }`}
                         >
                           <span>{choice.label}</span>
                           {choice.priceDelta > 0 && (

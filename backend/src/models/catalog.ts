@@ -4,7 +4,7 @@ export interface ICategory {
   _id: Types.ObjectId;
   name: string;
   slug: string;
-  line: 'accessory' | 'mug';
+  line?: 'accessory' | 'mug';
   description: string;
   active: boolean;
   sortOrder: number;
@@ -16,7 +16,7 @@ const CategorySchema = new Schema<ICategory>(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    line: { type: String, enum: ['accessory', 'mug'], required: true, default: 'accessory' },
+    line: { type: String, enum: ['accessory', 'mug'], required: false },
     description: { type: String, default: '', maxlength: 400 },
     active: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 },
@@ -51,7 +51,7 @@ export interface IProduct {
   name: string;
   slug: string;
   category: Types.ObjectId;
-  line: 'accessory' | 'mug';
+  line?: 'accessory' | 'mug';
   shortDescription: string;
   description: string;
   basePrice: number;
@@ -103,10 +103,10 @@ const ProductSchema = new Schema<IProduct>(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
-    line: { type: String, enum: ['accessory', 'mug'], required: true, default: 'accessory' },
+    line: { type: String, enum: ['accessory', 'mug'], required: false },
     shortDescription: { type: String, default: '', maxlength: 220 },
     description: { type: String, default: '', maxlength: 1200 },
-    basePrice: { type: Number, required: true, min: 0 },
+    basePrice: { type: Number, required: true, min: 1 },
     badge: { type: String, maxlength: 40 },
     images: { type: [ProductImageSchema], default: [] },
     modifications: { type: [ProductModificationSchema], default: [] },
@@ -158,15 +158,19 @@ const SettingsSchema = new Schema<ISettings>(
     storeOpen: { type: Boolean, default: true },
     weeklyCapacity: { type: Number, default: 15, min: 0 },
     giftWrappingFee: { type: Number, default: 35, min: 0 },
-    whatsappNumber: { type: String, default: '', maxlength: 25 },
+    whatsappNumber: { type: String, default: '201220959259', maxlength: 25 },
     instapayDetails: { type: String, default: '', maxlength: 200 },
-    facebookUrl: { type: String, default: '', maxlength: 250 },
+    facebookUrl: {
+      type: String,
+      default: 'https://facebook.com/share/1QKgPxpRPH',
+      maxlength: 250,
+    },
     announcementText: {
       type: String,
       default: 'صنع عند الطلب داخل المنصورة فقط • عربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام',
       maxlength: 200,
     },
-    policyVersion: { type: String, default: 'v0.3-draft', maxlength: 40 },
+    policyVersion: { type: String, default: 'v1', maxlength: 40 },
   },
   { timestamps: true },
 );

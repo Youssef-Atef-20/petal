@@ -9,7 +9,6 @@ interface CategoryFormState {
   id?: string;
   name: string;
   slug: string;
-  line: 'accessory' | 'mug';
   description: string;
   active: boolean;
   sortOrder: string;
@@ -18,7 +17,6 @@ interface CategoryFormState {
 const EMPTY_FORM: CategoryFormState = {
   name: '',
   slug: '',
-  line: 'accessory',
   description: '',
   active: true,
   sortOrder: '0',
@@ -80,7 +78,6 @@ export function AdminCategoriesPage() {
       id: cat._id,
       name: cat.name,
       slug: cat.slug,
-      line: cat.line,
       description: cat.description ?? '',
       active: cat.active ?? true,
       sortOrder: String(cat.sortOrder ?? 0),
@@ -111,7 +108,6 @@ export function AdminCategoriesPage() {
     const payload = {
       name: trimmedName,
       slug: trimmedSlug || undefined,
-      line: form.line,
       description: form.description.trim(),
       active: form.active,
       sortOrder: Math.max(0, Number(form.sortOrder) || 0),
@@ -257,20 +253,6 @@ export function AdminCategoriesPage() {
                 placeholder="handmade-brooches"
                 className={`${fieldInputClass(false)} text-start`}
               />
-            </FormField>
-
-            <FormField id="cat-line" label="الخط الرئيسي" required>
-              <select
-                id="cat-line"
-                value={form.line}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, line: e.target.value as 'accessory' | 'mug' }))
-                }
-                className={fieldInputClass(false)}
-              >
-                <option value="accessory">اكسسوارات يدوية</option>
-                <option value="mug">مجات استراس</option>
-              </select>
             </FormField>
 
             <FormField id="cat-order" label="ترتيب العرض">

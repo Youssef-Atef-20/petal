@@ -124,11 +124,11 @@ describe('Admin category management (when MONGODB_URI is set)', () => {
     const editJson = (await editRes.json()) as { category: { name: string } };
     assert.equal(editJson.category.name, editedName);
 
-    // 6. Empty category is absent from public /api/categories until it has an active product
+    // 6. Independent category appears in public /api/categories even before it has products
     const pubBeforeProd = await fetch(`${baseUrl}/api/categories`);
     const pubBeforeJson = (await pubBeforeProd.json()) as { categories: Array<{ _id: string }> };
-    assert.ok(!pubBeforeJson.categories.some((c) => c._id === createJson.category._id));
-
+    assert.ok(pubBeforeJson.categories.some((c) => c._id === createJson.category._id));
+    
     // 7. Create a product in this category
     const prodRes = await fetch(`${baseUrl}/api/admin/products`, {
       method: 'POST',

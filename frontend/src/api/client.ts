@@ -78,7 +78,7 @@ export interface ApiCategory {
   _id: string;
   name: string;
   slug: string;
-  line: 'accessory' | 'mug';
+  line?: 'accessory' | 'mug';
   description: string;
   active?: boolean;
   sortOrder?: number;
@@ -89,7 +89,7 @@ export interface ApiProduct {
   _id: string;
   name: string;
   slug: string;
-  line: 'accessory' | 'mug';
+  line?: 'accessory' | 'mug';
   shortDescription: string;
   description: string;
   basePrice: number;
@@ -108,7 +108,7 @@ export interface ApiProduct {
   leadTimeDaysMax: number;
   active: boolean;
   sortOrder?: number;
-  category?: { _id: string; name: string; slug: string; line: 'accessory' | 'mug' } | string;
+  category?: { _id: string; name: string; slug: string; line?: 'accessory' | 'mug' } | string;
 }
 
 export interface ApiZone {

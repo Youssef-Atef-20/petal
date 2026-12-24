@@ -114,10 +114,10 @@ export const productSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'الرابط المختصر يجب أن يحتوي على حروف إنجليزية صغيرة وأرقام وشرطة فقط.')
     .max(120),
   category: objectIdSchema,
-  line: z.enum(['accessory', 'mug']),
+  line: z.enum(['accessory', 'mug']).optional(),
   shortDescription: z.string().trim().max(220).default(''),
   description: z.string().trim().max(1200).default(''),
-  basePrice: z.number().min(0, 'السعر لا يمكن أن يكون سالبا.').max(50000),
+  basePrice: z.number().min(1, 'السعر يجب أن يكون أكبر من صفر.').max(50000),
   badge: z.string().trim().max(40).optional(),
   images: z
     .array(
@@ -167,7 +167,7 @@ export const categorySchema = z.object({
     .max(80)
     .optional()
     .or(z.literal('')),
-  line: z.enum(['accessory', 'mug']).default('accessory'),
+  line: z.enum(['accessory', 'mug']).optional(),
   description: z.string().trim().max(400).default(''),
   active: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(1000).default(0),
@@ -184,9 +184,20 @@ export const updateSettingsSchema = z.object({
   storeOpen: z.boolean().optional(),
   weeklyCapacity: z.number().int().min(0).max(500).optional(),
   giftWrappingFee: z.number().min(0).max(1000).optional(),
-  whatsappNumber: z.string().trim().max(25).optional(),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .regex(/^(\+?20)?0?1[0125]\d{8}$/, 'يرجى إدخال رقم واتساب مصري صحيح.')
+    .optional()
+    .or(z.literal('')),
   instapayDetails: z.string().trim().max(200).optional(),
-  facebookUrl: z.string().trim().max(250).optional(),
+  facebookUrl: z
+    .string()
+    .trim()
+    .url('يرجى إدخال رابط فيسبوك صحيح.')
+    .max(250)
+    .optional()
+    .or(z.literal('')),
   announcementText: z.string().trim().max(200).optional(),
 });
 

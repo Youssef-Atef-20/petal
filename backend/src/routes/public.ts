@@ -40,20 +40,14 @@ async function getOrCreateSettings() {
 }
 
 publicRouter.get('/categories', async (_req: Request, res: Response) => {
-  // Return only active categories that currently have at least one active product
-  const activeCategoryIds = await Product.distinct('category', { active: true, deletedAt: null });
-  const categories = await Category.find({
-    active: true,
-    _id: { $in: activeCategoryIds },
-  })
+  const categories = await Category.find({ active: true })
     .sort({ sortOrder: 1, name: 1 })
-    .select('name slug line description sortOrder')
+    .select('name slug description sortOrder')
     .lean();
   res.json({ categories });
 });
 
 publicRouter.get('/products', async (req: Request, res: Response) => {
-  const line = typeof req.query.line === 'string' ? req.query.line : undefined;
   const categoryParam = typeof req.query.category === 'string' ? req.query.category.trim().toLowerCase() : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
   const sortParam = typeof req.query.sort === 'string' ? req.query.sort : 'sort';
@@ -67,20 +61,19 @@ publicRouter.get('/products', async (req: Request, res: Response) => {
     category: { $in: activeCatIds },
   };
 
-  if (categoryParam) {
+  if (categoryParam && categoryParam !== 'all') {
     const matched = activeCategories.find(
       (c) => c.slug === categoryParam || String(c._id) === categoryParam,
     );
     if (matched) {
       filter.category = matched._id;
     } else if (categoryParam === 'accessory' || categoryParam === 'mug') {
+      // Legacy links from before independent categories
       filter.line = categoryParam;
     } else {
       res.json({ products: [] });
       return;
     }
-  } else if (line === 'accessory' || line === 'mug') {
-    filter.line = line;
   }
 
   if (q) {
@@ -98,7 +91,7 @@ publicRouter.get('/products', async (req: Request, res: Response) => {
   if (sortParam === 'newest') sort = { createdAt: -1 };
 
   const products = await Product.find(filter)
-    .populate('category', 'name slug line')
+    .populate('category', 'name slug')
     .sort(sort)
     .lean();
 
@@ -113,7 +106,7 @@ publicRouter.get('/products/:slug', async (req: Request, res: Response) => {
   }
 
   const product = await Product.findOne({ slug, active: true, deletedAt: null })
-    .populate('category', 'name slug line active')
+    .populate('category', 'name slug active')
     .lean();
 
   const categoryObj = product?.category as { active?: boolean } | null | undefined;
@@ -139,8 +132,8 @@ publicRouter.get('/settings', async (_req: Request, res: Response) => {
     settings: {
       storeOpen: settings.storeOpen,
       giftWrappingFee: settings.giftWrappingFee,
-      whatsappNumber: settings.whatsappNumber,
-      facebookUrl: settings.facebookUrl,
+      whatsappNumber: settings.whatsappNumber || '201220959259',
+      facebookUrl: settings.facebookUrl || 'https://facebook.com/share/1QKgPxpRPH',
       announcementText: settings.announcementText,
       policyVersion: settings.policyVersion,
       instapayDetails: settings.instapayDetails,
@@ -159,9 +152,28 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  // Return existing order cleanly on retry (idempotent)
+  const parsed = createOrderSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: firstZodMessage(parsed.error),
+    });
+    return;
+  }
+
+  const data = parsed.data;
+
+  // Return existing order cleanly on retry (idempotent),
+  // only when the retry carries the same mobile number
   const existing = await Order.findOne({ idempotencyKey }).lean();
   if (existing) {
+    if (existing.mobile !== normalizeEgyptianPhone(data.mobile)) {
+      res.status(409).json({
+        error: 'IDEMPOTENCY_CONFLICT',
+        message: 'تعذر إتمام الطلب الآن، يرجى المحاولة مرة أخرى.',
+      });
+      return;
+    }
     const settings = await getOrCreateSettings();
     res.status(200).json({
       reused: true,
@@ -179,7 +191,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
         instapayDetails: settings.instapayDetails,
       },
       whatsappUrl: buildWhatsappSummaryUrl({
-        whatsappNumber: settings.whatsappNumber,
+        whatsappNumber: settings.whatsappNumber || '201220959259',
         orderCode: existing.orderCode,
         zoneName: existing.zoneSnapshot.name,
         total: existing.total,
@@ -189,16 +201,6 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  const parsed = createOrderSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({
-      error: 'VALIDATION_ERROR',
-      message: firstZodMessage(parsed.error),
-    });
-    return;
-  }
-
-  const data = parsed.data;
   const settings = await getOrCreateSettings();
 
   if (!settings.storeOpen) {
@@ -209,17 +211,26 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  // Weekly capacity check (active non-cancelled orders in last 7 days)
+  // Weekly capacity: only orders still being worked on count
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const activeOrdersCount = await Order.countDocuments({
-    status: { $ne: 'cancelled' },
+    status: {
+      $in: [
+        'pending_confirmation',
+        'awaiting_deposit',
+        'deposit_confirmed',
+        'in_production',
+        'ready',
+        'out_for_delivery',
+      ],
+    },
     createdAt: { $gte: sevenDaysAgo },
   });
 
   if (settings.weeklyCapacity > 0 && activeOrdersCount >= settings.weeklyCapacity) {
     res.status(409).json({
       error: 'CAPACITY_FULL',
-      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظا على الجودة. من فضلك حاول لاحقا أو راسلينا على واتساب.',
+      message: 'وصلنا للحد الأقصى للطلبات هذا الأسبوع حفاظا على الجودة. من فضلك حاول لاحقا أو تواصل معنا على واتساب.',
     });
     return;
   }
@@ -327,7 +338,6 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   const normalizedMobile = normalizeEgyptianPhone(data.mobile);
   const now = new Date();
   let orderCode = generateOrderCode();
-  // Guard rare collision
   for (let i = 0; i < 3; i++) {
     const taken = await Order.exists({ orderCode });
     if (!taken) break;
@@ -387,7 +397,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
       instapayDetails: settings.instapayDetails,
     },
     whatsappUrl: buildWhatsappSummaryUrl({
-      whatsappNumber: settings.whatsappNumber,
+      whatsappNumber: settings.whatsappNumber || '201220959259',
       orderCode: created.orderCode,
       zoneName: created.zoneSnapshot.name,
       total: created.total,
@@ -415,7 +425,6 @@ publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Respo
     )
     .lean();
 
-  // Always generic message to avoid revealing whether an order code exists
   if (!order) {
     res.status(404).json({
       error: 'ORDER_NOT_FOUND',
@@ -474,7 +483,7 @@ publicRouter.post('/custom-requests', orderCreateLimiter, async (req: Request, r
     request: {
       id: String(created._id),
       status: created.status,
-      message: 'تم استلام طلب التصميم الخاص بنجاح، وسنتواصل معك بعد مراجعته وتحديد السعر والمدة.',
+      message: 'تم استلام طلب التصميم الخاص بنجاح، وسيتم التواصل بعد مراجعته وتحديد السعر والمدة.',
     },
   });
 });
@@ -483,7 +492,7 @@ publicRouter.post('/uploads/custom-reference', orderCreateLimiter, (req: Request
   if (!isCloudinaryConfigured()) {
     res.status(503).json({
       error: 'UPLOAD_NOT_CONFIGURED',
-      message: 'خدمة رفع الصور غير مفعلة حاليا. يمكنك وصف الفكرة أو إرسال الصورة عبر واتساب.',
+      message: 'خدمة رفع الصور غير مفعلة حاليا. يمكن وصف الفكرة أو إرسال الصورة عبر واتساب.',
     });
     return;
   }
