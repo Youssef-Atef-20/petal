@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { LoaderCircle, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, type ApiCategory, type ApiProduct } from '../api/client';
@@ -14,6 +14,7 @@ export function ShopPage() {
   const [category, setCategory] = useState<string>(initialCategory);
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,11 +34,28 @@ export function ShopPage() {
     };
   }, []);
 
+  // Debounce: لا نرسل طلب بحث مع كل حرف، ننتظر ٤٠٠ مللي ثانية بعد توقف الكتابة
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query);
+      const params = new URLSearchParams(searchParams);
+      if (query.trim()) {
+        params.set('q', query.trim());
+      } else {
+        params.delete('q');
+      }
+      setSearchParams(params, { replace: true });
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // searchParams مقصود عدم إضافتها حتى لا يعاد ضبط المؤقت عند تحديث الرابط
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams();
     if (category !== 'all') params.set('category', category);
-    if (query.trim()) params.set('q', query.trim());
+    if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim());
     const qs = params.toString() ? `?${params.toString()}` : '';
 
     apiFetch<{ products: ApiProduct[] }>(`/api/products${qs}`)
@@ -57,7 +75,9 @@ export function ShopPage() {
     return () => {
       active = false;
     };
-  }, [category, query]);
+  }, [category, debouncedQuery]);
+
+  const searching = query.trim() !== debouncedQuery.trim();
 
   const filterOptions: FilterChipOption<string>[] = [
     { value: 'all', label: 'الكل' },
@@ -98,18 +118,22 @@ export function ShopPage() {
           <label htmlFor="shop-search" className="sr-only">
             البحث في المنتجات
           </label>
-          <Search
-            className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
+          {searching ? (
+            <LoaderCircle
+              className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-maroon"
+              aria-hidden="true"
+            />
+          ) : (
+            <Search
+              className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+          )}
           <input
             id="shop-search"
             type="search"
             value={query}
-            onChange={(e) => {
-              setLoading(true);
-              setQuery(e.target.value);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="البحث باسم المنتج..."
             className="min-h-11 w-full rounded-[16px] border border-border-strong bg-cream pe-10 ps-10 text-base text-ink placeholder:text-muted/80"
           />
@@ -117,8 +141,8 @@ export function ShopPage() {
             <button
               type="button"
               onClick={() => {
-                setLoading(true);
                 setQuery('');
+                setDebouncedQuery('');
               }}
               aria-label="مسح البحث"
               className="touch-target absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted hover:text-maroon"
@@ -157,8 +181,8 @@ export function ShopPage() {
           <button
             type="button"
             onClick={() => {
-              setLoading(true);
               setQuery('');
+              setDebouncedQuery('');
               handleCategoryChange('all');
             }}
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-[16px] bg-maroon px-5 text-sm font-bold text-white hover:bg-maroon-dark"
