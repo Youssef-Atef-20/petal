@@ -7,6 +7,7 @@ import { DeliveryZone } from '../models/catalog.js';
 import { Customer } from '../models/customer.js';
 import { Notification, notifyAdmin } from '../models/notification.js';
 import { CustomRequest, Order } from '../models/orders.js';
+import { getSignedPrivateImageUrl, isCloudinaryConfigured } from '../services/cloudinary.js';
 import {
   changePasswordSchema,
   customerQuoteDecisionSchema,
@@ -241,15 +242,20 @@ accountRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) 
   const requests = await CustomRequest.find({ customerId: req.customer!.sub })
     .sort({ createdAt: -1 })
     .select(
-      'requestCode description status quotedPrice quotedLeadTime quotedDeposit depositPaid quoteNote customerDecisionAt createdAt updatedAt',
+      'requestCode description referenceImageIds status quotedPrice quotedLeadTime quotedDeposit depositPaid quoteNote customerDecisionAt createdAt updatedAt',
     )
     .lean();
+
+  const canSign = isCloudinaryConfigured();
 
   res.json({
     requests: requests.map((r) => ({
       id: String(r._id),
       requestCode: r.requestCode ?? null,
       description: r.description,
+      referenceImageUrls: canSign
+        ? (r.referenceImageIds ?? []).map((id) => getSignedPrivateImageUrl(id))
+        : [],
       status: r.status,
       quotedPrice: r.quotedPrice ?? null,
       quotedLeadTime: r.quotedLeadTime ?? null,

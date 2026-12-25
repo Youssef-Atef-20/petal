@@ -219,6 +219,7 @@ export interface ApiMyCustomRequest {
   id: string;
   requestCode?: string | null;
   description: string;
+  referenceImageUrls?: string[];
   status: 'new' | 'quoted' | 'accepted' | 'rejected' | 'deposit_confirmed' | 'in_production' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
   quotedPrice: number | null;
   quotedLeadTime: string | null;

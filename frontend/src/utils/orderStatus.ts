@@ -12,8 +12,11 @@ export type PillTone =
 /** لون كل حالة طلب، مصدر واحد يستخدم في الأدمن وحساب العميل والتتبع. */
 export function orderStatusTone(status: string): PillTone {
   switch (status) {
+    case 'new':
     case 'pending_confirmation':
       return 'amber';
+    case 'quoted':
+    case 'accepted':
     case 'awaiting_deposit':
       return 'orange';
     case 'deposit_confirmed':
@@ -26,6 +29,7 @@ export function orderStatusTone(status: string): PillTone {
       return 'info';
     case 'delivered':
       return 'success';
+    case 'rejected':
     case 'cancelled':
       return 'danger';
     default:
