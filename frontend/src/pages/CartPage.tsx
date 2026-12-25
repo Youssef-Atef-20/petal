@@ -21,6 +21,7 @@ import { optimizeImageUrl, toArabicIndic } from '../utils/format';
 export function CartPage() {
   const dispatch = useAppDispatch();
   const { items, giftWrapping, giftMessage, migratedNotice } = useAppSelector((state) => state.cart);
+  const { role, initialized } = useAppSelector((state) => state.auth);
   const subtotal = useAppSelector(selectCartSubtotal);
   const [giftWrappingFee, setGiftWrappingFee] = useState(STORE_CONFIG.giftWrappingFee);
 
@@ -228,8 +229,17 @@ export function CartPage() {
               deliveryFee={0}
               productionWindow={items[0]?.productionWindow ?? STORE_CONFIG.defaultProductionWindow}
             />
+            {initialized && role !== 'customer' && (
+              <p className="mt-3 rounded-[14px] border border-blush bg-surface-blush/70 p-3 text-xs font-medium leading-relaxed text-maroon">
+                إتمام الطلب يتطلب إنشاء حساب أو تسجيل الدخول لمتابعة طلبك وإشعاراته، وستظل السلة محفوظة.
+              </p>
+            )}
             <Link
-              to="/checkout"
+              to={
+                role === 'customer'
+                  ? '/checkout'
+                  : '/login?tab=signup&next=/checkout&reason=auth_required'
+              }
               className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white transition-colors hover:bg-maroon-dark"
             >
               المتابعة لإتمام الطلب

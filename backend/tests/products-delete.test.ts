@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { app } from '../src/index.js';
 import { AuditLog } from '../src/models/admin.js';
 import { Category, DeliveryZone, Product } from '../src/models/catalog.js';
+import { Customer } from '../src/models/customer.js';
 import { Order } from '../src/models/orders.js';
 
 describe('Admin product delete & archive (when MONGODB_URI is set)', () => {
@@ -13,6 +14,7 @@ describe('Admin product delete & archive (when MONGODB_URI is set)', () => {
   let baseUrl = '';
   const createdProductIds: string[] = [];
   const createdOrderCodes: string[] = [];
+  const createdMobiles: string[] = [];
 
   before(async () => {
     if (!hasDb) return;
@@ -35,6 +37,9 @@ describe('Admin product delete & archive (when MONGODB_URI is set)', () => {
     if (createdProductIds.length > 0) {
       await Product.deleteMany({ _id: { $in: createdProductIds } });
       await AuditLog.deleteMany({ entityId: { $in: createdProductIds } });
+    }
+    if (createdMobiles.length > 0) {
+      await Customer.deleteMany({ mobile: { $in: createdMobiles } });
     }
     await mongoose.disconnect();
     server.closeAllConnections?.();
@@ -126,16 +131,34 @@ describe('Admin product delete & archive (when MONGODB_URI is set)', () => {
     const unusedInDb = await Product.findById(unusedProd._id).lean();
     assert.equal(unusedInDb, null);
 
-    // 5. Place an order on the second product, then delete -> must archive instead
+    // 5. Sign up a customer and place an order on the second product, then delete -> must archive instead
+    const custMobile = `010${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+    createdMobiles.push(custMobile);
+    const custSignup = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'عميل أرشفة',
+        mobile: custMobile,
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+      }),
+    });
+    assert.equal(custSignup.status, 201);
+    const custJson = (await custSignup.json()) as { csrfToken: string };
+    const custCookies = (custSignup.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+
     const orderRes = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Cookie: custCookies,
+        'X-CSRF-Token': custJson.csrfToken,
         'Idempotency-Key': `test-del-ord-${ts}`,
       },
       body: JSON.stringify({
-        customerName: 'عميلة أرشفة',
-        mobile: '01012345678',
+        customerName: 'عميل أرشفة',
+        mobile: custMobile,
         zoneId: String(zone._id),
         address: 'شارع الجمهورية المنصورة عمارة ٩',
         giftWrapping: false,
@@ -168,15 +191,20 @@ describe('Admin product delete & archive (when MONGODB_URI is set)', () => {
     const slugRes = await fetch(`${baseUrl}/api/products/${usedSlug}`);
     assert.equal(slugRes.status, 404);
 
+    // Free the temporary test order from weekly capacity before testing archived-product rejection
+    await Order.deleteOne({ orderCode: orderJson.order.orderCode });
+
     const buyArchived = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Cookie: custCookies,
+        'X-CSRF-Token': custJson.csrfToken,
         'Idempotency-Key': `test-buy-arch-${ts}`,
       },
       body: JSON.stringify({
-        customerName: 'عميلة أخرى',
-        mobile: '01012345678',
+        customerName: 'عميل أرشفة',
+        mobile: custMobile,
         zoneId: String(zone._id),
         address: 'شارع المشاية المنصورة عمارة ١٠',
         giftWrapping: false,

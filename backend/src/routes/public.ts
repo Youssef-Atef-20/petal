@@ -8,7 +8,7 @@ import {
   normalizeEgyptianPhone,
   ORDER_STATUS_LABELS,
 } from '../domain/orders.js';
-import { optionalCustomer, orderCreateLimiter, trackLimiter, type AuthedRequest } from '../middleware/auth.js';
+import { requireCsrf, requireCustomer, orderCreateLimiter, trackLimiter, type AuthedRequest } from '../middleware/auth.js';
 import { Category, DeliveryZone, Product, Settings } from '../models/catalog.js';
 import { notifyAdmin } from '../models/notification.js';
 import { CustomRequest, Order } from '../models/orders.js';
@@ -171,7 +171,7 @@ publicRouter.get('/settings', async (_req: Request, res: Response) => {
   });
 });
 
-publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: AuthedRequest, res: Response) => {
+publicRouter.post('/orders', orderCreateLimiter, requireCustomer, requireCsrf, async (req: AuthedRequest, res: Response) => {
   const idempotencyKey = req.header('Idempotency-Key')?.trim();
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120) {
     res.status(400).json({
@@ -193,10 +193,14 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   const data = parsed.data;
 
   // Return existing order cleanly on retry (idempotent),
-  // only when the retry carries the same mobile number
+  // only when the retry belongs to the same customer and mobile number
   const existing = await Order.findOne({ idempotencyKey }).lean();
   if (existing) {
-    if (existing.mobile !== normalizeEgyptianPhone(data.mobile)) {
+    if (
+      !existing.customerId ||
+      String(existing.customerId) !== req.customer!.sub ||
+      existing.mobile !== normalizeEgyptianPhone(data.mobile)
+    ) {
       res.status(409).json({
         error: 'IDEMPOTENCY_CONFLICT',
         message: 'تعذر إتمام الطلب الآن، يرجى المحاولة مرة أخرى.',
@@ -380,7 +384,7 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
   const created = await Order.create({
     orderCode,
     idempotencyKey,
-    customerId: req.customer?.sub ?? null,
+    customerId: req.customer!.sub,
     customerName: data.customerName,
     mobile: normalizedMobile,
     zoneSnapshot: {
@@ -503,7 +507,7 @@ publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Respo
   });
 });
 
-publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, async (req: AuthedRequest, res: Response) => {
+publicRouter.post('/custom-requests', orderCreateLimiter, requireCustomer, requireCsrf, async (req: AuthedRequest, res: Response) => {
   const parsed = createCustomRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     const missingImage = parsed.error.issues.some((i) => i.path[0] === 'referenceImageIds');
@@ -519,7 +523,7 @@ publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, asyn
     try {
       created = await CustomRequest.create({
         requestCode: generateCustomRequestCode(),
-        customerId: req.customer?.sub ?? null,
+        customerId: req.customer!.sub,
         customerName: parsed.data.customerName,
         mobile: normalizeEgyptianPhone(parsed.data.mobile),
         description: parsed.data.description,
@@ -556,15 +560,14 @@ publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, asyn
       id: String(created._id),
       requestCode: created.requestCode,
       status: created.status,
-      linkedToAccount: Boolean(created.customerId),
-      message: created.customerId
-        ? 'تم استلام طلب التصميم الخاص بنجاح. سيظهر السعر المقترح في حسابك وفي الإشعارات بعد مراجعته.'
-        : 'تم استلام طلب التصميم الخاص بنجاح، وسيتم التواصل عبر واتساب بعد مراجعته وتحديد السعر والمدة.',
+      linkedToAccount: true,
+      message:
+        'تم استلام طلب التصميم الخاص بنجاح. سيظهر السعر المقترح في حسابك وفي الإشعارات بعد مراجعته.',
     },
   });
 });
 
-publicRouter.post('/uploads/custom-reference', orderCreateLimiter, (req: Request, res: Response) => {
+publicRouter.post('/uploads/custom-reference', orderCreateLimiter, requireCustomer, requireCsrf, (req: Request, res: Response) => {
   if (!isCloudinaryConfigured()) {
     res.status(503).json({
       error: 'UPLOAD_NOT_CONFIGURED',

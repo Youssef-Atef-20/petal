@@ -225,12 +225,14 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
       }
     }
 
+    const idempotencyKeyA = `test-cust-${Date.now()}-${Math.random()}`;
     const orderA = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Cookie: cookiesA,
-        'Idempotency-Key': `test-cust-${Date.now()}-${Math.random()}`,
+        'X-CSRF-Token': signupAJson.csrfToken,
+        'Idempotency-Key': idempotencyKeyA,
       },
       body: JSON.stringify({
         customerName: 'عميلة أ',
@@ -258,6 +260,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
       }),
     });
     assert.equal(signupB.status, 201);
+    const signupBJson = (await signupB.json()) as { csrfToken: string };
     const cookiesB = (signupB.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
 
     const bList = await fetch(`${baseUrl}/api/account/orders`, { headers: { Cookie: cookiesB } });
@@ -269,7 +272,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
     });
     assert.equal(bReadA.status, 404);
 
-    // 6. Guest checkout still works without any cookie
+    // 6. Unauthenticated guest ordering, custom requests, and reference uploads are rejected with 401 AUTH_REQUIRED
     const guestOrder = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: {
@@ -277,7 +280,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
         'Idempotency-Key': `test-guest-${Date.now()}-${Math.random()}`,
       },
       body: JSON.stringify({
-        customerName: 'ضيفة اختبار',
+        customerName: 'ضيف اختبار',
         mobile: '01234567890',
         zoneId: String(zone._id),
         address: 'شارع المشاية المنصورة عمارة ٢',
@@ -286,9 +289,55 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
         items: [{ productId: String(product._id), quantity: 1, selectedChoices, textInputs: {} }],
       }),
     });
-    assert.equal(guestOrder.status, 201);
-    const guestJson = (await guestOrder.json()) as { order: { orderCode: string } };
-    createdOrderCodes.push(guestJson.order.orderCode);
+    assert.equal(guestOrder.status, 401);
+    const guestOrderJson = (await guestOrder.json()) as { error: string };
+    assert.equal(guestOrderJson.error, 'AUTH_REQUIRED');
+
+    const guestCustom = await fetch(`${baseUrl}/api/custom-requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'ضيف اختبار',
+        mobile: '01234567890',
+        description: 'تصميم إسورة لؤلؤ باللون الوردي الفاتح',
+        referenceImageIds: ['petal/custom_references/test-ref-guest'],
+      }),
+    });
+    assert.equal(guestCustom.status, 401);
+    const guestCustomJson = (await guestCustom.json()) as { error: string };
+    assert.equal(guestCustomJson.error, 'AUTH_REQUIRED');
+
+    const guestUpload = await fetch(`${baseUrl}/api/uploads/custom-reference`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(guestUpload.status, 401);
+    const guestUploadJson = (await guestUpload.json()) as { error: string };
+    assert.equal(guestUploadJson.error, 'AUTH_REQUIRED');
+
+    // 6b. Cross-customer idempotency key reuse returns 409 IDEMPOTENCY_CONFLICT and never leaks Customer A's order
+    const crossCustomerRetry = await fetch(`${baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookiesB,
+        'X-CSRF-Token': signupBJson.csrfToken,
+        'Idempotency-Key': idempotencyKeyA,
+      },
+      body: JSON.stringify({
+        customerName: 'عميلة ب',
+        mobile: mobileB,
+        zoneId: String(zone._id),
+        address: 'شارع المشاية المنصورة عمارة ٢',
+        giftWrapping: false,
+        acceptedPolicy: true,
+        items: [{ productId: String(product._id), quantity: 1, selectedChoices, textInputs: {} }],
+      }),
+    });
+    assert.equal(crossCustomerRetry.status, 409);
+    const crossJson = (await crossCustomerRetry.json()) as { error: string };
+    assert.equal(crossJson.error, 'IDEMPOTENCY_CONFLICT');
 
     // 7. Admin login through unified /api/auth/login returns role: 'admin' & enforces valid order transitions
     if (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) {
@@ -306,6 +355,60 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
       const adminCookies = (adminLogin.headers.getSetCookie?.() ?? [])
         .map((c) => c.split(';')[0])
         .join('; ');
+
+      // Admin session cannot place customer orders, custom requests, or reference uploads
+      const adminOrderTry = await fetch(`${baseUrl}/api/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+          'Idempotency-Key': `test-admin-${Date.now()}-${Math.random()}`,
+        },
+        body: JSON.stringify({
+          customerName: 'اختبار أدمن',
+          mobile: '01234567890',
+          zoneId: String(zone._id),
+          address: 'شارع الجمهورية المنصورة عمارة ٤',
+          giftWrapping: false,
+          acceptedPolicy: true,
+          items: [{ productId: String(product._id), quantity: 1, selectedChoices, textInputs: {} }],
+        }),
+      });
+      assert.equal(adminOrderTry.status, 401);
+      const adminOrderJson = (await adminOrderTry.json()) as { error: string };
+      assert.equal(adminOrderJson.error, 'AUTH_REQUIRED');
+
+      const adminCustomTry = await fetch(`${baseUrl}/api/custom-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+        },
+        body: JSON.stringify({
+          customerName: 'اختبار أدمن',
+          mobile: '01234567890',
+          description: 'تصميم إسورة لؤلؤ باللون الوردي الفاتح',
+          referenceImageIds: ['petal/custom_references/test-ref-admin'],
+        }),
+      });
+      assert.equal(adminCustomTry.status, 401);
+      const adminCustomJson = (await adminCustomTry.json()) as { error: string };
+      assert.equal(adminCustomJson.error, 'AUTH_REQUIRED');
+
+      const adminUploadTry = await fetch(`${baseUrl}/api/uploads/custom-reference`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookies,
+          'X-CSRF-Token': adminJson.csrfToken,
+        },
+        body: JSON.stringify({}),
+      });
+      assert.equal(adminUploadTry.status, 401);
+      const adminUploadJson = (await adminUploadTry.json()) as { error: string };
+      assert.equal(adminUploadJson.error, 'AUTH_REQUIRED');
 
       const savedOrder = await Order.findOne({ orderCode: orderAJson.order.orderCode }).lean();
       assert.ok(savedOrder);

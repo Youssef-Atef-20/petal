@@ -166,8 +166,8 @@ export function requireCustomer(req: AuthedRequest, res: Response, next: NextFun
   const payload = extractSessionFromRequest(req);
   if (!payload || payload.accountType !== 'customer' || !payload.mobile) {
     res.status(401).json({
-      error: 'UNAUTHORIZED',
-      message: 'يلزم تسجيل الدخول أولا للوصول إلى الحساب.',
+      error: 'AUTH_REQUIRED',
+      message: 'يلزم تسجيل الدخول بحساب عميل لإتمام هذا الإجراء.',
     });
     return;
   }

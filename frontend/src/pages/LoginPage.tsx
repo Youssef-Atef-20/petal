@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, setCsrfToken } from '../api/client';
 import { FormField } from '../components/FormField';
 import { PetalLogo } from '../components/PetalLogo';
@@ -15,6 +15,30 @@ import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
 
 type AuthTab = 'login' | 'signup';
 
+const SAFE_REDIRECT_EXACT = new Set([
+  '/',
+  '/shop',
+  '/cart',
+  '/checkout',
+  '/custom-design',
+  '/account',
+  '/track',
+  '/policies',
+]);
+
+function resolveSafeRedirect(raw: string | null | undefined, fallback = '/'): string {
+  if (!raw || typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return fallback;
+  }
+  const pathOnly = trimmed.split('?')[0]?.split('#')[0] ?? '';
+  if (SAFE_REDIRECT_EXACT.has(pathOnly) || pathOnly.startsWith('/product/')) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 interface AuthApiResponse {
   role: 'admin' | 'customer';
   user: CustomerUser | AdminSessionUser;
@@ -24,12 +48,27 @@ interface AuthApiResponse {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const dispatch = useAppDispatch();
   const { role, initialized } = useAppSelector((state) => state.auth);
 
-  const fromPath = (location.state as { from?: string } | null)?.from ?? '/';
+  const locationState = location.state as {
+    from?: string;
+    tab?: AuthTab;
+    reason?: string;
+  } | null;
 
-  const [tab, setTab] = useState<AuthTab>('login');
+  const fromPath = resolveSafeRedirect(
+    searchParams.get('next') ?? locationState?.from,
+    '/',
+  );
+  const authReason = searchParams.get('reason') ?? locationState?.reason ?? '';
+  const initialTab: AuthTab =
+    searchParams.get('tab') === 'signup' || locationState?.tab === 'signup'
+      ? 'signup'
+      : 'login';
+
+  const [tab, setTab] = useState<AuthTab>(initialTab);
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [showSignupPass, setShowSignupPass] = useState(false);
 
@@ -255,9 +294,27 @@ export function LoginPage() {
             {tab === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}
           </h1>
           <p className="text-sm text-muted">
-            يمكنك دائما الطلب بدون حساب من المتجر دون إنشاء حساب.
+            سجل الدخول أو أنشئ حسابا لإتمام الطلبات ومتابعتها بسهولة من حسابك.
           </p>
         </div>
+
+        {authReason === 'session_expired' && (
+          <div
+            role="status"
+            className="rounded-[14px] border border-warning/30 bg-warning-bg p-3.5 text-sm font-medium text-warning"
+          >
+            انتهت جلسة الدخول الخاصة بك. يرجى تسجيل الدخول مرة أخرى لإرسال الطلب، وبياناتك محفوظة كما هي.
+          </div>
+        )}
+
+        {authReason === 'auth_required' && (
+          <div
+            role="status"
+            className="rounded-[14px] border border-blush bg-surface-blush/70 p-3.5 text-sm font-medium text-maroon"
+          >
+            يلزم إنشاء حساب أو تسجيل الدخول لإتمام الطلب ومتابعة حالته وإشعاراته من حسابك.
+          </div>
+        )}
 
         {/* Two tabs */}
         <div
@@ -514,8 +571,8 @@ export function LoginPage() {
         )}
 
         <div className="border-t border-border pt-4 text-center">
-          <Link to="/" className="text-sm font-semibold text-muted hover:text-maroon">
-            متابعة التصفح بدون حساب
+          <Link to="/shop" className="text-sm font-semibold text-muted hover:text-maroon">
+            متابعة تصفح المتجر
           </Link>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'node:test';
 import mongoose from 'mongoose';
 import { generateCustomRequestCode } from '../src/domain/orders.js';
 import { app } from '../src/index.js';
+import { Customer } from '../src/models/customer.js';
 import { Notification } from '../src/models/notification.js';
 import { CustomRequest } from '../src/models/orders.js';
 import { backfillCustomRequestCodes } from '../src/scripts/backfillCustomRequestCodes.js';
@@ -13,6 +14,7 @@ describe('Custom design requests (required image, requestCode, backfill)', () =>
   let server: Server;
   let baseUrl = '';
   const createdIds: string[] = [];
+  const createdMobiles: string[] = [];
 
   before(async () => {
     if (!hasDb) return;
@@ -33,6 +35,9 @@ describe('Custom design requests (required image, requestCode, backfill)', () =>
       await CustomRequest.deleteMany({ _id: { $in: createdIds } });
       await Notification.deleteMany({ entityId: { $in: createdIds } });
     }
+    if (createdMobiles.length > 0) {
+      await Customer.deleteMany({ mobile: { $in: createdMobiles } });
+    }
     await mongoose.disconnect();
     server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -49,13 +54,49 @@ describe('Custom design requests (required image, requestCode, backfill)', () =>
       return;
     }
 
-    // 1. Missing reference image is rejected with 400 REFERENCE_IMAGE_REQUIRED
-    const missingImgRes = await fetch(`${baseUrl}/api/custom-requests`, {
+    // 0. Unauthenticated guest custom request & upload are rejected with 401 AUTH_REQUIRED
+    const guestReq = await fetch(`${baseUrl}/api/custom-requests`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customerName: 'عميل اختبار',
         mobile: '01012345678',
+        description: 'تصميم إسورة لؤلؤ باللون الوردي الفاتح',
+        referenceImageIds: ['petal/custom_references/test-ref-guest'],
+      }),
+    });
+    assert.equal(guestReq.status, 401);
+    const guestReqJson = (await guestReq.json()) as { error: string };
+    assert.equal(guestReqJson.error, 'AUTH_REQUIRED');
+
+    // Sign up authenticated customer for custom request tests
+    const custMobile = `010${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+    createdMobiles.push(custMobile);
+    const custSignup = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'عميل اختبار',
+        mobile: custMobile,
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+      }),
+    });
+    assert.equal(custSignup.status, 201);
+    const custJson = (await custSignup.json()) as { csrfToken: string };
+    const custCookies = (custSignup.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+
+    // 1. Missing reference image is rejected with 400 REFERENCE_IMAGE_REQUIRED
+    const missingImgRes = await fetch(`${baseUrl}/api/custom-requests`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: custCookies,
+        'X-CSRF-Token': custJson.csrfToken,
+      },
+      body: JSON.stringify({
+        customerName: 'عميل اختبار',
+        mobile: custMobile,
         description: 'تصميم إسورة لؤلؤ باللون الوردي الفاتح',
         referenceImageIds: [],
       }),
@@ -65,23 +106,31 @@ describe('Custom design requests (required image, requestCode, backfill)', () =>
     assert.equal(missingImgJson.error, 'REFERENCE_IMAGE_REQUIRED');
     assert.equal(missingImgJson.message, 'لازم ترفع صورة مرجعية للتصميم المطلوب.');
 
-    // 2. Valid request with referenceImageIds receives a unique PTL-C-XXXXXX requestCode
+    // 2. Valid request with referenceImageIds receives a unique PTL-C-XXXXXX requestCode and links customerId
     const validRes = await fetch(`${baseUrl}/api/custom-requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: custCookies,
+        'X-CSRF-Token': custJson.csrfToken,
+      },
       body: JSON.stringify({
         customerName: 'عميل اختبار',
-        mobile: '01012345678',
+        mobile: custMobile,
         description: 'تصميم إسورة لؤلؤ باللون الوردي الفاتح',
         referenceImageIds: ['petal/custom_references/test-ref-1'],
       }),
     });
     assert.equal(validRes.status, 201);
     const validJson = (await validRes.json()) as {
-      request: { id: string; requestCode: string };
+      request: { id: string; requestCode: string; linkedToAccount: boolean };
     };
+    assert.equal(validJson.request.linkedToAccount, true);
     createdIds.push(validJson.request.id);
     assert.match(validJson.request.requestCode, /^PTL-C-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+
+    const savedDoc = await CustomRequest.findById(validJson.request.id).lean();
+    assert.ok(savedDoc?.customerId);
 
     // 3. Admin search by requestCode finds the request
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
