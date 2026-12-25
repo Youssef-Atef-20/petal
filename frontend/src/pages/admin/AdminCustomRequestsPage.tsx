@@ -98,6 +98,18 @@ export function AdminCustomRequestsPage() {
   };
 
   const saveQuote = async (id: string, status: CustomTransition) => {
+    if (status === 'quoted') {
+      const priceNum = Number(quotedPrice);
+      const depositNum = Number(quotedDeposit);
+      if (!quotedPrice || Number.isNaN(priceNum) || priceNum <= 0) {
+        setError('يرجى إدخال السعر المقترح بشكل صحيح قبل الإرسال للعميل.');
+        return;
+      }
+      if (!quotedDeposit || Number.isNaN(depositNum) || depositNum <= 0) {
+        setError('يرجى إدخال مبلغ العربون المطلوب قبل الإرسال للعميل.');
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
@@ -262,8 +274,16 @@ export function AdminCustomRequestsPage() {
                         type="number"
                         min={0}
                         value={quotedPrice}
-                        onChange={(e) => setQuotedPrice(e.target.value)}
-                        placeholder="مثال: ٣٠٠"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const prevSuggested = quotedPrice ? String(Math.ceil(Number(quotedPrice) * 0.5)) : '';
+                          setQuotedPrice(val);
+                          if (!quotedDeposit || quotedDeposit === prevSuggested) {
+                            const num = Number(val);
+                            setQuotedDeposit(num > 0 ? String(Math.ceil(num * 0.5)) : '');
+                          }
+                        }}
+                        placeholder="مثال: 300"
                         className={fieldInputClass(false)}
                       />
                     </label>

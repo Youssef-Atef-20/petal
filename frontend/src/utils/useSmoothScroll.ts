@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 
 /**
  * Enables ultra-light Lenis smooth scrolling on desktop fine-pointer devices
@@ -8,6 +8,7 @@ import { useLocation } from 'react-router-dom';
  */
 export function useStorefrontScrollEffects() {
   const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
 
   // Lazy-load Lenis only on fine-pointer desktop when reduced motion is off
   useEffect(() => {
@@ -65,12 +66,12 @@ export function useStorefrontScrollEffects() {
     };
   }, []);
 
-  // Scroll to top on route change (unless navigating to a hash anchor)
+  // Scroll to top on forward route change (preserve scroll on POP/back navigation)
   useEffect(() => {
-    if (!hash) {
+    if (!hash && navigationType !== 'POP') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [pathname, hash]);
+  }, [pathname, hash, navigationType]);
 
   // Subtle one-shot IntersectionObserver reveal for below-the-fold [data-reveal] elements
   useEffect(() => {

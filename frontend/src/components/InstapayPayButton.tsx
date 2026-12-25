@@ -6,10 +6,12 @@ import { Price } from './Price';
 let settingsPromise: Promise<ApiPublicSettings> | null = null;
 
 function loadSettings(): Promise<ApiPublicSettings> {
-  settingsPromise ??= apiFetch<ApiPublicSettings>('/api/settings').catch((error: unknown) => {
-    settingsPromise = null;
-    throw error;
-  });
+  settingsPromise ??= apiFetch<{ settings: ApiPublicSettings }>('/api/settings')
+    .then((res) => res.settings)
+    .catch((error: unknown) => {
+      settingsPromise = null;
+      throw error;
+    });
   return settingsPromise;
 }
 
@@ -29,8 +31,10 @@ export function InstapayPayButton({ amount, details }: InstapayPayButtonProps) {
   const [fetchedDetails, setFetchedDetails] = useState<string | undefined>(undefined);
   const [copied, setCopied] = useState(false);
 
+  const hasExplicitDetails = Boolean(details && details.trim().length > 0);
+
   useEffect(() => {
-    if (details !== undefined) return;
+    if (hasExplicitDetails) return;
     let active = true;
     loadSettings()
       .then((settings) => {
@@ -42,9 +46,9 @@ export function InstapayPayButton({ amount, details }: InstapayPayButtonProps) {
     return () => {
       active = false;
     };
-  }, [details]);
+  }, [hasExplicitDetails]);
 
-  const value = (details ?? fetchedDetails ?? '').trim();
+  const value = (hasExplicitDetails ? (details ?? '') : (fetchedDetails ?? '')).trim();
   if (!value) return null;
 
   const url = value.match(/https?:\/\/\S+/)?.[0];

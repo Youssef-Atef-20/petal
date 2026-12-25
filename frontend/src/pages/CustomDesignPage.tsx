@@ -1,10 +1,14 @@
-import { CheckCircle2, ImagePlus, Sparkles } from 'lucide-react';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { CheckCircle2, ImagePlus, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, apiFetch, uploadToCloudinarySigned } from '../api/client';
 import { FormField } from '../components/FormField';
+import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { useAppSelector } from '../store/hooks';
 import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export function CustomDesignPage() {
   const { role, customer, initialized } = useAppSelector((state) => state.auth);
@@ -13,17 +17,49 @@ export function CustomDesignPage() {
   const name = nameOverride ?? (role === 'customer' ? (customer?.name ?? '') : '');
   const phone = phoneOverride ?? (role === 'customer' ? (customer?.mobile ?? '') : '');
   const [idea, setIdea] = useState('');
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; idea?: string }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState('');
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const clearSelectedFile = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setFileError(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    setFileName(file ? file.name : null);
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setFileError('نوع الصورة غير مدعوم. يرجى اختيار صورة بصيغة JPG أو PNG أو WebP.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFileError('حجم الصورة كبير جدا. الحد الأقصى المسموح به هو ٥ ميجابايت.');
+      e.target.value = '';
+      return;
+    }
+
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFileError(null);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -39,8 +75,6 @@ export function CustomDesignPage() {
     setSubmitting(true);
     try {
       const referenceImageIds: string[] = [];
-      const fileInput = document.getElementById('custom-ref-image') as HTMLInputElement | null;
-      const selectedFile = fileInput?.files?.[0];
       if (selectedFile) {
         try {
           const uploaded = await uploadToCloudinarySigned(
@@ -91,19 +125,35 @@ export function CustomDesignPage() {
           </div>
           <h1 className="text-2xl font-extrabold text-ink">تم استلام طلب التصميم بنجاح</h1>
           <p className="text-sm leading-relaxed text-muted sm:text-base">
-{submittedMessage}
+            {submittedMessage}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSubmitted(false);
-              setIdea('');
-              setFileName(null);
-            }}
-            className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white"
-          >
-            إرسال فكرة أخرى
-          </button>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            {role === 'customer' ? (
+              <Link
+                to="/account?tab=custom"
+                className="inline-flex min-h-12 items-center justify-center rounded-[16px] bg-maroon px-6 text-base font-bold text-white hover:bg-maroon-dark"
+              >
+                متابعة طلبي في حسابي
+              </Link>
+            ) : (
+              <WhatsAppContactButton
+                className="min-h-12 rounded-[16px] px-5"
+                label="متابعة الطلب عبر واتساب"
+                message={`مرحبا Petal، تم إرسال طلب تصميم خاص باسم ${name.trim()} (${phone.trim()}).`}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSubmitted(false);
+                setIdea('');
+                clearSelectedFile();
+              }}
+              className="inline-flex min-h-12 items-center justify-center rounded-[16px] border border-border-strong bg-surface px-6 text-sm font-bold text-ink hover:border-maroon"
+            >
+              إرسال فكرة أخرى
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -154,6 +204,7 @@ export function CustomDesignPage() {
           <input
             id="custom-name"
             type="text"
+            autoComplete="name"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -168,13 +219,15 @@ export function CustomDesignPage() {
           <input
             id="custom-phone"
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             dir="ltr"
             value={phone}
             onChange={(e) => {
               setPhone(e.target.value);
               if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
             }}
-            placeholder="رقم الموبايل"
+            placeholder="01012345678"
             className={`${fieldInputClass(Boolean(errors.phone))} text-start`}
           />
         </FormField>
@@ -196,27 +249,61 @@ export function CustomDesignPage() {
         <div className="space-y-2">
           <p className="text-sm font-semibold text-ink">صورة مرجعية (اختياري)</p>
           <input
+            ref={fileInputRef}
             id="custom-ref-image"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleFile}
             className="sr-only"
           />
-          <label
-            htmlFor="custom-ref-image"
-            className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-border-strong bg-cream px-4 py-4 text-center text-sm text-muted transition-colors hover:border-maroon hover:bg-surface-blush/50"
-          >
-            <ImagePlus className="h-6 w-6 text-maroon" aria-hidden="true" />
-            <span className="inline-flex min-h-10 items-center justify-center rounded-[12px] border border-maroon bg-surface px-4 font-bold text-maroon">
-              {fileName ? 'تغيير الصورة المختارة' : 'اختيار صورة مرجعية'}
-            </span>
-            {fileName && (
-              <span className="max-w-full truncate text-xs font-medium text-ink">
-                تم اختيار: {fileName}
+
+          {previewUrl && selectedFile ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-[16px] border border-border-strong bg-cream p-3">
+              <img
+                src={previewUrl}
+                alt="معاينة الصورة المرجعية"
+                className="h-20 w-20 shrink-0 rounded-[12px] border border-border object-cover"
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="truncate text-sm font-semibold text-ink">{selectedFile.name}</p>
+                <div className="flex flex-wrap gap-2">
+                  <label
+                    htmlFor="custom-ref-image"
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border border-maroon bg-surface px-3.5 text-sm font-bold text-maroon hover:bg-surface-blush"
+                  >
+                    تغيير الصورة
+                  </label>
+                  <button
+                    type="button"
+                    onClick={clearSelectedFile}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border border-danger/30 bg-danger-bg px-3.5 text-sm font-bold text-danger hover:bg-danger/15"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <span>إزالة</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <label
+              htmlFor="custom-ref-image"
+              className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-border-strong bg-cream px-4 py-4 text-center text-sm text-muted transition-colors hover:border-maroon hover:bg-surface-blush/50"
+            >
+              <ImagePlus className="h-6 w-6 text-maroon" aria-hidden="true" />
+              <span className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-maroon bg-surface px-4 font-bold text-maroon">
+                اختيار صورة مرجعية
               </span>
-            )}
-            <span className="text-xs">تحفظ الصور المرجعية بشكل خاص للإدارة فقط.</span>
-          </label>
+              <span className="text-xs">
+                صيغ JPG أو PNG أو WebP بحد أقصى ٥ ميجابايت — تحفظ بشكل خاص للإدارة فقط.
+              </span>
+            </label>
+          )}
+
+          {fileError && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {fileError}
+            </p>
+          )}
         </div>
 
         {submitError && (

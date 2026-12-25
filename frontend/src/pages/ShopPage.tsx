@@ -1,23 +1,48 @@
 import { LoaderCircle, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigationType, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, type ApiCategory, type ApiProduct } from '../api/client';
 import { FilterChips, type FilterChipOption } from '../components/FilterChips';
 import { ProductCard } from '../components/ProductCard';
 import { STORE_CONFIG } from '../data/seed';
 
-export function ShopPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'all';
-  const initialQuery = searchParams.get('q') ?? '';
+const SHOP_SCROLL_KEY = 'petal_shop_scroll';
 
-  const [category, setCategory] = useState<string>(initialCategory);
+export function ShopPage() {
+  const navigationType = useNavigationType();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get('category') || 'all';
+  const urlQuery = searchParams.get('q') ?? '';
+
   const [categories, setCategories] = useState<ApiCategory[]>([]);
-  const [query, setQuery] = useState(initialQuery);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [queryOverride, setQueryOverride] = useState<string | null>(null);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setQueryOverride(null);
+  }
+  const query = queryOverride ?? urlQuery;
+  const debouncedQuery = urlQuery;
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Save scroll position while browsing shop so Back from ProductDetailPage restores it
+  useEffect(() => {
+    const onScroll = () => {
+      try {
+        window.sessionStorage.setItem(
+          SHOP_SCROLL_KEY,
+          JSON.stringify({ search: window.location.search, y: window.scrollY }),
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -36,8 +61,8 @@ export function ShopPage() {
 
   // Debounce: لا نرسل طلب بحث مع كل حرف، ننتظر ٤٠٠ مللي ثانية بعد توقف الكتابة
   useEffect(() => {
+    if (query === debouncedQuery) return;
     const timer = window.setTimeout(() => {
-      setDebouncedQuery(query);
       const params = new URLSearchParams(searchParams);
       if (query.trim()) {
         params.set('q', query.trim());
@@ -49,16 +74,19 @@ export function ShopPage() {
     return () => window.clearTimeout(timer);
     // searchParams مقصود عدم إضافتها حتى لا يعاد ضبط المؤقت عند تحديث الرابط
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, debouncedQuery]);
 
-  useEffect(() => {
-    let active = true;
+  const fetchProducts = useCallback(async () => {
     const params = new URLSearchParams();
     if (category !== 'all') params.set('category', category);
     if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim());
     const qs = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<{ products: ApiProduct[] }>(`/api/products${qs}`);
+  }, [category, debouncedQuery]);
 
-    apiFetch<{ products: ApiProduct[] }>(`/api/products${qs}`)
+  useEffect(() => {
+    let active = true;
+    fetchProducts()
       .then((res) => {
         if (!active) return;
         setProducts(res.products);
@@ -75,7 +103,22 @@ export function ShopPage() {
     return () => {
       active = false;
     };
-  }, [category, debouncedQuery]);
+  }, [fetchProducts, reloadKey]);
+
+  // Restore scroll position when returning via Back button
+  useEffect(() => {
+    if (loading || navigationType !== 'POP') return;
+    try {
+      const raw = window.sessionStorage.getItem(SHOP_SCROLL_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { search: string; y: number };
+      if (saved.search === window.location.search && saved.y > 0) {
+        window.requestAnimationFrame(() => window.scrollTo({ top: saved.y, behavior: 'auto' }));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [loading, navigationType]);
 
   const searching = query.trim() !== debouncedQuery.trim();
 
@@ -86,7 +129,6 @@ export function ShopPage() {
 
   const handleCategoryChange = (next: string) => {
     setLoading(true);
-    setCategory(next);
     const params = new URLSearchParams(searchParams);
     if (next === 'all') {
       params.delete('category');
@@ -133,7 +175,7 @@ export function ShopPage() {
             id="shop-search"
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQueryOverride(e.target.value)}
             placeholder="البحث باسم المنتج..."
             className="min-h-11 w-full rounded-[16px] border border-border-strong bg-cream pe-10 ps-10 text-base text-ink placeholder:text-muted/80"
           />
@@ -141,8 +183,10 @@ export function ShopPage() {
             <button
               type="button"
               onClick={() => {
-                setQuery('');
-                setDebouncedQuery('');
+                setQueryOverride('');
+                const params = new URLSearchParams(searchParams);
+                params.delete('q');
+                setSearchParams(params, { replace: true });
               }}
               aria-label="مسح البحث"
               className="touch-target absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted hover:text-maroon"
@@ -154,8 +198,21 @@ export function ShopPage() {
       </div>
 
       {error && (
-        <div role="alert" className="mb-6 rounded-[16px] border border-danger/25 bg-danger-bg p-4 text-sm font-medium text-danger">
-          {error}
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-danger/25 bg-danger-bg p-4 text-sm font-medium text-danger"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setReloadKey((k) => k + 1);
+            }}
+            className="min-h-11 rounded-[12px] border border-danger/40 bg-surface px-4 text-sm font-bold text-danger hover:bg-danger-bg"
+          >
+            إعادة المحاولة
+          </button>
         </div>
       )}
 
@@ -181,9 +238,9 @@ export function ShopPage() {
           <button
             type="button"
             onClick={() => {
-              setQuery('');
-              setDebouncedQuery('');
-              handleCategoryChange('all');
+              setQueryOverride(null);
+              const params = new URLSearchParams();
+              setSearchParams(params, { replace: true });
             }}
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-[16px] bg-maroon px-5 text-sm font-bold text-white hover:bg-maroon-dark"
           >

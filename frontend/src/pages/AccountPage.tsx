@@ -38,13 +38,21 @@ export function AccountPage() {
   const dispatch = useAppDispatch();
   const { role, customer, initialized } = useAppSelector((state) => state.auth);
 
-  const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab');
-  const [tab, setTab] = useState<AccountTab>(
-    initialTab === 'custom' || initialTab === 'profile' || initialTab === 'password'
-      ? initialTab
-      : 'orders',
-  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const activeTab: AccountTab =
+    urlTab === 'custom' || urlTab === 'profile' || urlTab === 'password' ? urlTab : 'orders';
+
+  const setTab = (next: AccountTab) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'orders') {
+      params.delete('tab');
+    } else {
+      params.set('tab', next);
+    }
+    setSearchParams(params, { replace: true });
+  };
+  const tab = activeTab;
 
   // Profile form state
   const [zones, setZones] = useState<ApiZone[]>([]);
@@ -432,6 +440,7 @@ export function AccountPage() {
             <input
               id="acc-name"
               type="text"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className={fieldInputClass(false)}
@@ -440,13 +449,15 @@ export function AccountPage() {
 
           <FormField
             id="acc-mobile"
-            label="رقم الموبايل "
+            label="رقم الموبايل"
             required
             helper="تغيير رقم الموبايل يتطلب إدخال كلمة المرور الحالية."
           >
             <input
               id="acc-mobile"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               dir="ltr"
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
@@ -524,6 +535,7 @@ export function AccountPage() {
             <input
               id="pass-cur"
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className={fieldInputClass(false)}
@@ -534,6 +546,7 @@ export function AccountPage() {
             <input
               id="pass-new"
               type="password"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className={fieldInputClass(false)}
@@ -544,6 +557,7 @@ export function AccountPage() {
             <input
               id="pass-confirm"
               type="password"
+              autoComplete="new-password"
               value={confirmNewPassword}
               onChange={(e) => setConfirmNewPassword(e.target.value)}
               className={fieldInputClass(false)}

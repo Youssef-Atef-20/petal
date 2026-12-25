@@ -123,9 +123,19 @@ export function MyCustomRequests() {
       {error && (
         <div
           role="alert"
-          className="rounded-[14px] border border-danger/25 bg-danger-bg p-4 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-danger/25 bg-danger-bg p-4 text-sm text-danger"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void load();
+            }}
+            className="min-h-11 rounded-[12px] border border-danger/40 bg-surface px-4 text-sm font-bold text-danger hover:bg-danger-bg"
+          >
+            إعادة المحاولة
+          </button>
         </div>
       )}
       {message && (
@@ -169,9 +179,23 @@ export function MyCustomRequests() {
           <p className="text-sm leading-relaxed text-ink">{request.description}</p>
 
           {request.status === 'new' && (
-            <p className="rounded-[14px] bg-cream p-3 text-sm text-muted">
-              الطلب قيد المراجعة. عند تحديد السعر والمدة سيظهر هنا ويصل إشعار في أعلى الصفحة.
-            </p>
+            <div className="space-y-2 rounded-[14px] bg-cream p-3 text-sm text-muted">
+              <p>
+                الطلب قيد المراجعة الآن. سيصل إشعار في أعلى الصفحة وتظهر تفاصيل السعر ومدة
+                التنفيذ هنا فور تسعير الإدارة للطلب.
+              </p>
+              <WhatsAppContactButton
+                label="استفسار عبر واتساب"
+                message={[
+                  'مرحبا Petal، عندي استفسار بخصوص طلب التصميم الخاص:',
+                  customer ? `الاسم: ${customer.name}` : '',
+                  customer ? `رقم الموبايل: ${customer.mobile}` : '',
+                  `وصف الطلب: ${request.description}`,
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+              />
+            </div>
           )}
 
           {request.quotedPrice !== null && request.status !== 'new' && (
@@ -180,10 +204,13 @@ export function MyCustomRequests() {
                 <span className="text-muted">السعر المقترح: </span>
                 <Price amount={request.quotedPrice} className="text-maroon" />
               </p>
-              {request.quotedDeposit !== null && (
+              {(request.quotedDeposit !== null || request.quotedPrice > 0) && (
                 <p>
                   <span className="text-muted">العربون المطلوب: </span>
-                  <Price amount={request.quotedDeposit} className="text-ink" />
+                  <Price
+                    amount={request.quotedDeposit ?? Math.ceil(request.quotedPrice * 0.5)}
+                    className="text-ink"
+                  />
                 </p>
               )}
               {request.depositPaid > 0 && (
@@ -205,64 +232,80 @@ export function MyCustomRequests() {
           )}
 
           {request.status === 'quoted' && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={decidingId === request.id}
-                onClick={() => void decide(request.id, 'accepted')}
-                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] bg-maroon px-5 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
-              >
-                {decidingId === request.id ? 'جار التسجيل...' : 'الموافقة على السعر'}
-              </button>
-              <button
-                type="button"
-                disabled={decidingId === request.id}
-                onClick={() => void decide(request.id, 'rejected')}
-                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] border border-danger/40 bg-surface px-5 text-base font-bold text-danger hover:bg-danger-bg disabled:opacity-60"
-              >
-                رفض السعر
-              </button>
+            <div className="space-y-2.5">
+              <p className="text-xs leading-relaxed text-muted">
+                الخطوة التالية: الموافقة على السعر لإظهار بيانات دفع العربون عبر إنستاباي، أو رفض
+                السعر في حال عدم التناسب.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={decidingId === request.id}
+                  onClick={() => void decide(request.id, 'accepted')}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] bg-maroon px-5 text-base font-bold text-white hover:bg-maroon-dark disabled:opacity-60"
+                >
+                  {decidingId === request.id ? 'جار التسجيل...' : 'الموافقة على السعر'}
+                </button>
+                <button
+                  type="button"
+                  disabled={decidingId === request.id}
+                  onClick={() => void decide(request.id, 'rejected')}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[16px] border border-danger/40 bg-surface px-5 text-base font-bold text-danger hover:bg-danger-bg disabled:opacity-60"
+                >
+                  رفض السعر
+                </button>
+              </div>
+              <WhatsAppContactButton
+                label="استفسار عن السعر عبر واتساب"
+                message={[
+                  'مرحبا Petal، عندي استفسار بخصوص السعر المقترح لطلب التصميم الخاص:',
+                  customer ? `الاسم: ${customer.name}` : '',
+                  customer ? `رقم الموبايل: ${customer.mobile}` : '',
+                  `وصف الطلب: ${request.description}`,
+                  request.quotedPrice !== null ? `السعر المقترح: ${request.quotedPrice} ج.م.` : '',
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+              />
             </div>
           )}
 
-          {['new', 'quoted', 'accepted'].includes(request.status) && (
-          <div>
-            <WhatsAppContactButton
-              label="تواصل تأكيد العربون عن طريق الواتساب"
-              message={[
-                'مرحبا Petal، عايز أأكد عربون طلب التصميم الخاص بتاعي.',
-                customer ? `الاسم: ${customer.name}` : '',
-                customer ? `رقم الموبايل: ${customer.mobile}` : '',
-                `وصف الطلب: ${request.description}`,
-                request.quotedPrice !== null ? `السعر المقترح: ${request.quotedPrice} ج.م.` : '',
-                request.quotedDeposit !== null
-                  ? `العربون المطلوب: ${request.quotedDeposit} ج.م.`
-                  : '',
-                request.quotedLeadTime ? `مدة التنفيذ: ${request.quotedLeadTime}` : '',
-                `حالة الطلب: ${STATUS_LABELS[request.status]}`,
-              ]
-                .filter(Boolean)
-                .join('\n')}
-            />
-          </div>
-          )}
+          {request.status === 'accepted' && (() => {
+            const depositDue =
+              request.quotedDeposit ??
+              (request.quotedPrice !== null ? Math.ceil(request.quotedPrice * 0.5) : null);
+            return (
+              <div className="space-y-3 rounded-[14px] border border-blush bg-surface-blush/70 p-3.5">
+                <p className="text-sm font-semibold leading-relaxed text-maroon">
+                  بانتظار تحويل العربون لبدء تنفيذ الطلب. يرجى دفع العربون عبر إنستاباي ثم إرسال
+                  صورة التحويل على واتساب، وسيبدأ التنفيذ فور تأكيد الإدارة.
+                </p>
+                {depositDue !== null && depositDue > 0 && (
+                  <InstapayPayButton amount={depositDue} />
+                )}
+                <WhatsAppContactButton
+                  className="w-full"
+                  label="إرسال صورة التحويل وتأكيد العربون على واتساب"
+                  message={[
+                    'مرحبا Petal، تم تحويل عربون طلب التصميم الخاص:',
+                    customer ? `الاسم: ${customer.name}` : '',
+                    customer ? `رقم الموبايل: ${customer.mobile}` : '',
+                    `وصف الطلب: ${request.description}`,
+                    request.quotedPrice !== null ? `السعر المقترح: ${request.quotedPrice} ج.م.` : '',
+                    depositDue !== null ? `العربون المطلوب: ${depositDue} ج.م.` : '',
+                    request.quotedLeadTime ? `مدة التنفيذ: ${request.quotedLeadTime}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n')}
+                />
+              </div>
+            );
+          })()}
 
           {STATUS_MESSAGES[request.status] && (
             <p className="rounded-[14px] bg-cream p-3 text-sm font-semibold text-ink">
               {STATUS_MESSAGES[request.status]}
             </p>
-          )}
-
-          {request.status === 'accepted' && (
-            <div className="space-y-3 rounded-[14px] bg-success-bg p-3">
-              <p className="text-sm font-semibold text-success">
-                بانتظار العربون علشان نبدأ نشتغل على طلبك. ادفع العربون على إنستاباي وابعت صورة
-                التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.
-              </p>
-              {request.quotedDeposit != null && (
-                <InstapayPayButton amount={request.quotedDeposit} />
-              )}
-            </div>
           )}
         </article>
       ))}

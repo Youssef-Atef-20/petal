@@ -23,6 +23,7 @@ export function ProductDetailPage() {
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [selectValues, setSelectValues] = useState<Record<string, string>>({});
   const [textValues, setTextValues] = useState<Record<string, string>>({});
+  const [textErrors, setTextErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!slug) return;
@@ -143,6 +144,15 @@ export function ProductDetailPage() {
       : [{ publicId: 'fallback', url: '/images/hero-petal.jpg', alt: product.name }];
 
   const handleAddToCart = () => {
+    const nextTextErrors: Record<string, string> = {};
+    for (const group of product.modifications) {
+      if (group.type === 'text' && group.required && !(textValues[group.id] ?? '').trim()) {
+        nextTextErrors[group.id] = `يرجى كتابة ${group.name} قبل الإضافة للسلة.`;
+      }
+    }
+    setTextErrors(nextTextErrors);
+    if (Object.keys(nextTextErrors).length > 0) return;
+
     const keyParts = computed.summaries
       .map((s) => `${s.groupId}:${s.choiceId ?? s.valueLabel}`)
       .join('|');
@@ -280,6 +290,8 @@ export function ProductDetailPage() {
                   key={group.id}
                   id={`opt-${group.id}`}
                   label={group.name}
+                  required={group.required}
+                  error={textErrors[group.id]}
                   helper={
                     group.maxLength
                       ? `حتى ${group.maxLength.toLocaleString('ar-EG')} أحرف`
@@ -291,11 +303,14 @@ export function ProductDetailPage() {
                     type="text"
                     maxLength={group.maxLength}
                     value={textValues[group.id] ?? ''}
-                    onChange={(e) =>
-                      setTextValues((prev) => ({ ...prev, [group.id]: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      setTextValues((prev) => ({ ...prev, [group.id]: e.target.value }));
+                      if (textErrors[group.id]) {
+                        setTextErrors((prev) => ({ ...prev, [group.id]: '' }));
+                      }
+                    }}
                     placeholder={group.placeholder}
-                    className={fieldInputClass(false)}
+                    className={fieldInputClass(Boolean(textErrors[group.id]))}
                   />
                 </FormField>
               ),

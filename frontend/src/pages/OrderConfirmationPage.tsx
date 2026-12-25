@@ -80,11 +80,19 @@ export function OrderConfirmationPage() {
               <Price amount={Math.max(0, order.total - order.depositDue)} className="text-ink" />
             </div>
             <div className="mt-2">
-              <InstapayPayButton amount={order.depositDue} details={order.instapayDetails ?? ''} />
+              <InstapayPayButton
+                amount={order.depositDue}
+                details={order.instapayDetails || undefined}
+              />
             </div>
-            <p className="mt-2 rounded-[12px] border border-blush bg-surface-blush p-3 text-sm font-semibold leading-relaxed text-maroon">
-              بانتظار العربون علشان نبدأ نشتغل على طلبك. ابعت العربون على إنستاباي وابعت صورة التحويل على واتساب، وأول ما يوصل هنبدأ التنفيذ على طول.
-            </p>
+            <div className="mt-2 rounded-[12px] border border-blush bg-surface-blush p-3 text-sm leading-relaxed text-ink">
+              <p className="font-bold text-maroon">الخطوات التالية لبدء التنفيذ:</p>
+              <ol className="mt-1 list-decimal space-y-0.5 ps-5 text-xs sm:text-sm">
+                <li>تحويل مبلغ العربون عبر إنستاباي.</li>
+                <li>إرسال صورة التحويل على واتساب عبر الزر بالأسفل.</li>
+                <li>يبدأ تنفيذ القطعة فورا بعد تأكيد استلام العربون.</li>
+              </ol>
+            </div>
           </div>
         )}
 

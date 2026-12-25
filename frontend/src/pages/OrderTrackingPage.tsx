@@ -3,8 +3,10 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, apiFetch } from '../api/client';
 import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
+import { InstapayPayButton } from '../components/InstapayPayButton';
 import { Price } from '../components/Price';
 import { StatusPill } from '../components/StatusPill';
+import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { orderStatusTone } from '../utils/orderStatus';
 import { fieldInputClass, isValidEgyptianMobile } from '../utils/format';
 
@@ -103,6 +105,8 @@ export function OrderTrackingPage() {
           <input
             id="track-phone"
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             dir="ltr"
             value={phone}
             onChange={(e) => {
@@ -177,6 +181,21 @@ export function OrderTrackingPage() {
               <Price amount={result.remainder} className="text-maroon" />
             </div>
           </div>
+
+          {(result.status === 'pending_confirmation' || result.status === 'awaiting_deposit') &&
+            result.depositPaid < result.depositDue && (
+              <div className="space-y-3 rounded-[14px] border border-blush bg-surface-blush/70 p-3.5">
+                <p className="text-sm font-semibold leading-relaxed text-maroon">
+                  بانتظار تحويل العربون (<Price amount={result.depositDue - result.depositPaid} className="text-maroon" />) عبر إنستاباي وإرسال صورة التحويل على واتساب لبدء التنفيذ.
+                </p>
+                <InstapayPayButton amount={result.depositDue - result.depositPaid} />
+                <WhatsAppContactButton
+                  className="w-full"
+                  label="إرسال صورة التحويل وتأكيد العربون على واتساب"
+                  message={`مرحبا Petal، تم تحويل عربون الطلب رقم ${result.orderCode} بقيمة ${result.depositDue - result.depositPaid} ج.م.`}
+                />
+              </div>
+            )}
 
           {result.timeline.length > 0 && (
             <div className="border-t border-border pt-3">

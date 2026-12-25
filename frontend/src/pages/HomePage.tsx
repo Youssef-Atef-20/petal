@@ -37,6 +37,15 @@ export function HomePage() {
   const accessories = products.filter((p) => p.line === 'accessory').slice(0, 4);
   const mugs = products.filter((p) => p.line === 'mug').slice(0, 4);
 
+  const accessoriesSlug =
+    typeof accessories[0]?.category === 'object' && accessories[0].category
+      ? accessories[0].category.slug
+      : 'accessories';
+  const mugsSlug =
+    typeof mugs[0]?.category === 'object' && mugs[0].category
+      ? mugs[0].category.slug
+      : 'rhinestone-mugs';
+
   return (
     <div className="w-full">
       {/* Hero Section */}
@@ -101,7 +110,7 @@ export function HomePage() {
 
         <div className="grid gap-4 md:grid-cols-12">
           <Link
-            to="/shop?category=accessories"
+            to={`/shop?category=${encodeURIComponent(accessoriesSlug)}`}
             className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-7 md:h-[280px]"
           >
             <img
@@ -126,7 +135,7 @@ export function HomePage() {
           </Link>
 
           <Link
-            to="/shop?category=cat-my239jy8-w6z5"
+            to={`/shop?category=${encodeURIComponent(mugsSlug)}`}
             className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-5 md:h-[280px]"
           >
             <img
@@ -218,7 +227,7 @@ export function HomePage() {
                 <p className="text-sm text-muted">مغلفة بحماية إضافية للتوصيل المنزلي داخل المنصورة.</p>
               </div>
               <Link
-                to="/shop?category=cat-my239jy8-w6z5"
+                to={`/shop?category=${encodeURIComponent(mugsSlug)}`}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
               >
                 <span>تصفح المجات</span>

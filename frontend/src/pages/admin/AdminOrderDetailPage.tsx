@@ -159,6 +159,11 @@ export function AdminOrderDetailPage() {
             </p>
             <p className="text-sm text-ink">المنطقة: {order.zoneSnapshot.name}</p>
             <p className="text-sm text-ink">العنوان: {order.address}</p>
+            {order.notes && (
+              <p className="rounded-[12px] bg-cream p-2.5 text-sm text-ink">
+                ملاحظات العميل: {order.notes}
+              </p>
+            )}
           </section>
 
           <section className="space-y-2 rounded-[18px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
