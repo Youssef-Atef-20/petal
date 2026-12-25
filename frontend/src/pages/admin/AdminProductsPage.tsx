@@ -485,7 +485,7 @@ export function AdminProductsPage() {
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {products
           .filter((product) => {
             if (categoryFilter === 'all') return true;
@@ -498,7 +498,7 @@ export function AdminProductsPage() {
           .map((product) => (
           <article
             key={product._id}
-            className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-3.5 shadow-[var(--shadow-card)]"
+            className="flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[18px] border border-border bg-surface p-3.5 shadow-[var(--shadow-card)]"
           >
             <img
               src={product.images[0]?.url || '/images/hero-petal.jpg'}

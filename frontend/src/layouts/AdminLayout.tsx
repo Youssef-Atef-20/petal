@@ -126,7 +126,7 @@ export function AdminLayout() {
       </header>
 
       <main className="min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto w-full min-w-0 max-w-5xl">
           {!initialized ? (
             <div aria-label="جار التحميل" className="space-y-4">
               <div className="h-9 w-48 animate-pulse rounded-[12px] bg-surface-warm" />
