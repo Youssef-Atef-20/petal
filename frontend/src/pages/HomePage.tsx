@@ -1,18 +1,18 @@
 import { ArrowLeft, Gift, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, apiFetch, type ApiProduct } from '../api/client';
+import { ApiError, apiFetch, type ApiProductSummary } from '../api/client';
 import { ProductCard } from '../components/ProductCard';
 import { STORE_CONFIG } from '../data/seed';
 
 export function HomePage() {
-  const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [products, setProducts] = useState<ApiProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ products: ApiProduct[] }>('/api/products')
+    apiFetch<{ products: ApiProductSummary[] }>('/api/products')
       .then((res) => {
         if (!active) return;
         setProducts(res.products);
@@ -34,8 +34,20 @@ export function HomePage() {
     };
   }, []);
 
-  const accessories = products.filter((p) => p.line === 'accessory').slice(0, 4);
-  const mugs = products.filter((p) => p.line === 'mug').slice(0, 4);
+  const accessories = products
+    .filter(
+      (p) =>
+        p.line === 'accessory' ||
+        (typeof p.category === 'object' && p.category?.slug === 'accessories'),
+    )
+    .slice(0, 4);
+  const mugs = products
+    .filter(
+      (p) =>
+        p.line === 'mug' ||
+        (typeof p.category === 'object' && p.category?.slug === 'rhinestone-mugs'),
+    )
+    .slice(0, 4);
 
   const accessoriesSlug =
     typeof accessories[0]?.category === 'object' && accessories[0].category

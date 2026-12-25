@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import type { ApiProduct } from '../api/client';
+import type { ApiProductSummary } from '../api/client';
 import { buildImageSrcSet, formatLeadTime, optimizeImageUrl } from '../utils/format';
 import { Price } from './Price';
 
 interface ProductCardProps {
-  product: ApiProduct;
+  product: ApiProductSummary;
 }
 
 /**

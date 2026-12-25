@@ -1,7 +1,7 @@
 import { LoaderCircle, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router-dom';
-import { ApiError, apiFetch, type ApiCategory, type ApiProduct } from '../api/client';
+import { ApiError, apiFetch, type ApiCategory, type ApiProductSummary } from '../api/client';
 import { FilterChips, type FilterChipOption } from '../components/FilterChips';
 import { ProductCard } from '../components/ProductCard';
 import { STORE_CONFIG } from '../data/seed';
@@ -23,7 +23,7 @@ export function ShopPage() {
   }
   const query = queryOverride ?? urlQuery;
   const debouncedQuery = urlQuery;
-  const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [products, setProducts] = useState<ApiProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -81,7 +81,7 @@ export function ShopPage() {
     if (category !== 'all') params.set('category', category);
     if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim());
     const qs = params.toString() ? `?${params.toString()}` : '';
-    return apiFetch<{ products: ApiProduct[] }>(`/api/products${qs}`);
+    return apiFetch<{ products: ApiProductSummary[] }>(`/api/products${qs}`);
   }, [category, debouncedQuery]);
 
   useEffect(() => {

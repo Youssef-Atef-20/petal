@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Router, type Request, type Response } from 'express';
 import {
   buildWhatsappSummaryUrl,
@@ -54,33 +55,14 @@ publicRouter.get('/products', async (req: Request, res: Response) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
   const sortParam = typeof req.query.sort === 'string' ? req.query.sort : 'sort';
 
-  const activeCategories = await Category.find({ active: true }).select('_id slug').lean();
-  const activeCatIds = activeCategories.map((c) => c._id);
-
-  const filter: Record<string, unknown> = {
+  const productMatch: Record<string, unknown> = {
     active: true,
     deletedAt: null,
-    category: { $in: activeCatIds },
   };
-
-  if (categoryParam && categoryParam !== 'all') {
-    const matched = activeCategories.find(
-      (c) => c.slug === categoryParam || String(c._id) === categoryParam,
-    );
-    if (matched) {
-      filter.category = matched._id;
-    } else if (categoryParam === 'accessory' || categoryParam === 'mug') {
-      // Legacy links from before independent categories
-      filter.line = categoryParam;
-    } else {
-      res.json({ products: [] });
-      return;
-    }
-  }
 
   if (q) {
     const safe = escapeRegex(q);
-    filter.$or = [
+    productMatch.$or = [
       { name: { $regex: safe, $options: 'i' } },
       { shortDescription: { $regex: safe, $options: 'i' } },
       { description: { $regex: safe, $options: 'i' } },
@@ -92,10 +74,55 @@ publicRouter.get('/products', async (req: Request, res: Response) => {
   if (sortParam === 'price_desc') sort = { basePrice: -1 };
   if (sortParam === 'newest') sort = { createdAt: -1 };
 
-  const products = await Product.find(filter)
-    .populate('category', 'name slug')
-    .sort(sort)
-    .lean();
+  const pipeline: mongoose.PipelineStage[] = [
+    { $match: productMatch },
+    {
+      $lookup: {
+        from: Category.collection.name,
+        localField: 'category',
+        foreignField: '_id',
+        as: 'categoryDoc',
+      },
+    },
+    { $unwind: '$categoryDoc' },
+    { $match: { 'categoryDoc.active': true } },
+  ];
+
+  if (categoryParam && categoryParam !== 'all') {
+    const categoryOr: Record<string, unknown>[] = [{ 'categoryDoc.slug': categoryParam }];
+    if (mongoose.Types.ObjectId.isValid(categoryParam)) {
+      categoryOr.push({ 'categoryDoc._id': new mongoose.Types.ObjectId(categoryParam) });
+    }
+    if (categoryParam === 'accessory' || categoryParam === 'mug') {
+      // Legacy links from before independent categories
+      categoryOr.push({ line: categoryParam });
+    }
+    pipeline.push({ $match: { $or: categoryOr } });
+  }
+
+  pipeline.push(
+    { $sort: sort },
+    {
+      $project: {
+        name: 1,
+        slug: 1,
+        shortDescription: 1,
+        basePrice: 1,
+        badge: 1,
+        images: 1,
+        leadTimeDaysMin: 1,
+        leadTimeDaysMax: 1,
+        sortOrder: 1,
+        category: {
+          _id: '$categoryDoc._id',
+          name: '$categoryDoc.name',
+          slug: '$categoryDoc.slug',
+        },
+      },
+    },
+  );
+
+  const products = await Product.aggregate(pipeline);
 
   res.json({ products });
 });
@@ -203,7 +230,24 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  const settings = await getOrCreateSettings();
+  // Weekly capacity: only orders still being worked on count
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [settings, activeOrdersCount] = await Promise.all([
+    getOrCreateSettings(),
+    Order.countDocuments({
+      status: {
+        $in: [
+          'pending_confirmation',
+          'awaiting_deposit',
+          'deposit_confirmed',
+          'in_production',
+          'ready',
+          'out_for_delivery',
+        ],
+      },
+      createdAt: { $gte: sevenDaysAgo },
+    }),
+  ]);
 
   if (!settings.storeOpen) {
     res.status(409).json({
@@ -213,22 +257,6 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  // Weekly capacity: only orders still being worked on count
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const activeOrdersCount = await Order.countDocuments({
-    status: {
-      $in: [
-        'pending_confirmation',
-        'awaiting_deposit',
-        'deposit_confirmed',
-        'in_production',
-        'ready',
-        'out_for_delivery',
-      ],
-    },
-    createdAt: { $gte: sevenDaysAgo },
-  });
-
   if (settings.weeklyCapacity > 0 && activeOrdersCount >= settings.weeklyCapacity) {
     res.status(409).json({
       error: 'CAPACITY_FULL',
@@ -237,7 +265,16 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  const zone = await DeliveryZone.findOne({ _id: data.zoneId, active: true }).lean();
+  const productIds = data.items.map((item) => item.productId);
+  const [zone, dbProducts] = await Promise.all([
+    DeliveryZone.findOne({ _id: data.zoneId, active: true }).lean(),
+    Product.find({
+      _id: { $in: productIds },
+      active: true,
+      deletedAt: null,
+    }).lean(),
+  ]);
+
   if (!zone) {
     res.status(400).json({
       error: 'ZONE_UNAVAILABLE',
@@ -246,12 +283,6 @@ publicRouter.post('/orders', orderCreateLimiter, optionalCustomer, async (req: A
     return;
   }
 
-  const productIds = data.items.map((item) => item.productId);
-  const dbProducts = await Product.find({
-    _id: { $in: productIds },
-    active: true,
-    deletedAt: null,
-  }).lean();
   const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
 
   const itemSnapshots = [];

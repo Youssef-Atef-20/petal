@@ -119,6 +119,8 @@ const ProductSchema = new Schema<IProduct>(
   { timestamps: true },
 );
 
+ProductSchema.index({ active: 1, deletedAt: 1, category: 1, sortOrder: 1, createdAt: -1 });
+
 export interface IDeliveryZone {
   _id: Types.ObjectId;
   name: string;

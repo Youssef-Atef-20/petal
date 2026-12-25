@@ -110,16 +110,23 @@ export interface ApiCategory {
   productCount?: number;
 }
 
-export interface ApiProduct {
+export interface ApiProductSummary {
   _id: string;
   name: string;
   slug: string;
   line?: 'accessory' | 'mug';
   shortDescription: string;
-  description: string;
   basePrice: number;
   badge?: string;
   images: Array<{ publicId: string; url: string; alt: string }>;
+  leadTimeDaysMin: number;
+  leadTimeDaysMax: number;
+  sortOrder?: number;
+  category?: { _id: string; name: string; slug: string; line?: 'accessory' | 'mug' } | string;
+}
+
+export interface ApiProduct extends ApiProductSummary {
+  description: string;
   modifications: Array<{
     id: string;
     name: string;
@@ -129,11 +136,7 @@ export interface ApiProduct {
     placeholder?: string;
     choices: Array<{ id: string; label: string; priceDelta: number }>;
   }>;
-  leadTimeDaysMin: number;
-  leadTimeDaysMax: number;
   active: boolean;
-  sortOrder?: number;
-  category?: { _id: string; name: string; slug: string; line?: 'accessory' | 'mug' } | string;
 }
 
 export interface ApiZone {

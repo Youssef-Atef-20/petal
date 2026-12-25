@@ -329,7 +329,11 @@ accountRouter.post(
 accountRouter.get('/notifications', async (req: AuthedRequest, res: Response) => {
   const filter = { audience: 'customer' as const, customerId: req.customer!.sub };
   const [notifications, unreadCount] = await Promise.all([
-    Notification.find(filter).sort({ createdAt: -1 }).limit(50).lean(),
+    Notification.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .select('type title message link readAt createdAt')
+      .lean(),
     Notification.countDocuments({ ...filter, readAt: null }),
   ]);
   res.json({ notifications, unreadCount });

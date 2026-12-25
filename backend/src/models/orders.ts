@@ -133,6 +133,9 @@ const OrderSchema = new Schema<IOrder>(
   { timestamps: true },
 );
 
+OrderSchema.index({ status: 1, createdAt: -1 });
+OrderSchema.index({ customerId: 1, createdAt: -1 });
+
 export interface IPaymentRecord {
   _id: Types.ObjectId;
   order: Types.ObjectId;
@@ -204,6 +207,8 @@ const CustomRequestSchema = new Schema<ICustomRequest>(
   },
   { timestamps: true },
 );
+
+CustomRequestSchema.index({ customerId: 1, createdAt: -1 });
 
 export const Order: mongoose.Model<IOrder> =
   (mongoose.models.Order as mongoose.Model<IOrder>) ??
