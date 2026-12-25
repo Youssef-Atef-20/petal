@@ -16,11 +16,18 @@ function getCsrfCookie(): string | null {
 export class ApiError extends Error {
   status: number;
   code: string;
+  fieldErrors?: Record<string, string>;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fieldErrors?: Record<string, string>,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -42,14 +49,28 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
+    );
+  }
 
   const payload = (await response.json().catch(() => null)) as
-    | { error?: string; message?: string; csrfToken?: string }
+    | {
+        error?: string;
+        message?: string;
+        fieldErrors?: Record<string, string>;
+        csrfToken?: string;
+      }
     | null;
 
   if (payload && typeof payload.csrfToken === 'string') {
@@ -57,10 +78,12 @@ export async function apiFetch<T>(
   }
 
   if (!response.ok) {
+    const fallbackCode = response.status >= 500 ? 'SERVER_ERROR' : 'REQUEST_FAILED';
     throw new ApiError(
       response.status,
-      payload?.error ?? 'REQUEST_FAILED',
+      payload?.error ?? fallbackCode,
       payload?.message ?? 'تعذر إتمام الطلب الآن، حاول مرة أخرى.',
+      payload?.fieldErrors,
     );
   }
 

@@ -9,25 +9,28 @@ export const objectIdSchema = z
 export const egyptianPhoneSchema = z
   .string()
   .trim()
-  .refine(isValidEgyptianMobile, 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).');
+  .refine(
+    isValidEgyptianMobile,
+    'رقم الموبايل غير صحيح. يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015 ويتكون من ١١ رقما (مثال: 01012345678).',
+  );
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(2, 'يرجى إدخال اسم المستخدم أو رقم الموبايل.').max(60),
-  password: z.string().min(6, 'كلمة المرور مطلوبة.').max(200),
+  password: z.string().min(6, 'كلمة المرور يجب أن تكون ٦ أحرف على الأقل.').max(200),
 });
 
 export const signupSchema = z
   .object({
-    name: z.string().trim().min(2, 'يرجى كتابة الاسم بالكامل.').max(100),
+    name: z.string().trim().min(2, 'يرجى كتابة الاسم بالكامل (حرفين على الأقل).').max(100),
     mobile: egyptianPhoneSchema,
     password: z
       .string()
-      .min(8, 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.')
+      .min(8, 'كلمة المرور قصيرة جدا. يجب أن تكون ٨ أحرف على الأقل.')
       .max(200, 'كلمة المرور طويلة جدا.'),
-    confirmPassword: z.string().min(1, 'تأكيد كلمة المرور مطلوب.'),
+    confirmPassword: z.string().min(1, 'يرجى تأكيد كلمة المرور.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'كلمتا المرور غير متطابقتين.',
+    message: 'كلمتا المرور غير متطابقتين. يرجى التأكد من تطابقهما.',
     path: ['confirmPassword'],
   });
 

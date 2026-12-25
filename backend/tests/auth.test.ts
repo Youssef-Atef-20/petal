@@ -118,7 +118,7 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
     assert.equal(signupAJson.role, 'customer');
     const cookiesA = (signupA.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
 
-    // 2. Duplicate mobile rejection
+    // 2. Duplicate mobile rejection returns ACCOUNT_ALREADY_EXISTS + exact Arabic message
     const dup = await fetch(`${baseUrl}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -130,6 +130,80 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
       }),
     });
     assert.equal(dup.status, 409);
+    const dupJson = (await dup.json()) as { error: string; message: string };
+    assert.equal(dupJson.error, 'ACCOUNT_ALREADY_EXISTS');
+    assert.equal(
+      dupJson.message,
+      'يوجد حساب مسجل برقم الموبايل ده بالفعل. سجل الدخول أو استخدم رقم موبايل تاني.',
+    );
+
+    // 2b. Validation errors return machine-readable error codes and fieldErrors
+    const badMobileRes = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'سارة',
+        mobile: '12345',
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+      }),
+    });
+    assert.equal(badMobileRes.status, 400);
+    const badMobileJson = (await badMobileRes.json()) as {
+      error: string;
+      fieldErrors: Record<string, string>;
+    };
+    assert.equal(badMobileJson.error, 'INVALID_MOBILE');
+    assert.ok(badMobileJson.fieldErrors.mobile);
+
+    const shortPassRes = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'سارة',
+        mobile: `012${String(Math.floor(10000000 + Math.random() * 89999999))}`,
+        password: '123',
+        confirmPassword: '123',
+      }),
+    });
+    assert.equal(shortPassRes.status, 400);
+    const shortPassJson = (await shortPassRes.json()) as {
+      error: string;
+      fieldErrors: Record<string, string>;
+    };
+    assert.equal(shortPassJson.error, 'WEAK_PASSWORD');
+    assert.ok(shortPassJson.fieldErrors.password);
+
+    // 2c. Concurrent duplicate signup race returns 409 ACCOUNT_ALREADY_EXISTS (never 500)
+    const raceMobile = `010${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+    createdMobiles.push(raceMobile);
+    const [race1, race2] = await Promise.all([
+      fetch(`${baseUrl}/api/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'سباق ١',
+          mobile: raceMobile,
+          password: 'StrongPass123!',
+          confirmPassword: 'StrongPass123!',
+        }),
+      }),
+      fetch(`${baseUrl}/api/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'سباق ٢',
+          mobile: raceMobile,
+          password: 'StrongPass123!',
+          confirmPassword: 'StrongPass123!',
+        }),
+      }),
+    ]);
+    const raceStatuses = [race1.status, race2.status].sort((a, b) => a - b);
+    assert.deepEqual(raceStatuses, [201, 409]);
+    const conflictRes = race1.status === 409 ? race1 : race2;
+    const conflictJson = (await conflictRes.json()) as { error: string };
+    assert.equal(conflictJson.error, 'ACCOUNT_ALREADY_EXISTS');
 
     // 3. Wrong password
     const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
@@ -308,5 +382,11 @@ describe('Customer & Admin auth integration (when MONGODB_URI is set)', () => {
       }),
     });
     assert.equal(signupAsAdmin.status, 409);
+    const adminConflictJson = (await signupAsAdmin.json()) as { error: string; message: string };
+    assert.equal(adminConflictJson.error, 'ACCOUNT_ALREADY_EXISTS');
+    assert.equal(
+      adminConflictJson.message,
+      'يوجد حساب مسجل برقم الموبايل ده بالفعل. سجل الدخول أو استخدم رقم موبايل تاني.',
+    );
   });
 });

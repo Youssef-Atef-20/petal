@@ -19,14 +19,49 @@ import { loginSchema, signupSchema } from '../validation/schemas.js';
 
 export const authRouter = Router();
 
-function firstZodMessage(error: { issues: Array<{ message: string }> }): string {
-  return error.issues[0]?.message ?? 'البيانات المدخلة غير صالحة.';
+const ACCOUNT_EXISTS_MESSAGE =
+  'يوجد حساب مسجل برقم الموبايل ده بالفعل. سجل الدخول أو استخدم رقم موبايل تاني.';
+
+function buildValidationPayload(error: {
+  issues: Array<{ path: PropertyKey[]; message: string }>;
+}): { error: string; message: string; fieldErrors: Record<string, string> } {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = typeof issue.path[0] === 'string' ? issue.path[0] : '';
+    if (key && !fieldErrors[key]) {
+      fieldErrors[key] = issue.message;
+    }
+  }
+
+  const firstIssue = error.issues[0];
+  const firstField = typeof firstIssue?.path[0] === 'string' ? firstIssue.path[0] : '';
+  let code = 'VALIDATION_ERROR';
+  if (firstField === 'name') code = 'INVALID_NAME';
+  else if (firstField === 'mobile') code = 'INVALID_MOBILE';
+  else if (firstField === 'password') code = 'WEAK_PASSWORD';
+  else if (firstField === 'confirmPassword') code = 'PASSWORD_MISMATCH';
+  else if (firstField === 'identifier') code = 'INVALID_IDENTIFIER';
+
+  return {
+    error: code,
+    message: firstIssue?.message ?? 'البيانات المدخلة غير صالحة.',
+    fieldErrors,
+  };
+}
+
+function isDuplicateKeyError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: number }).code === 11000
+  );
 }
 
 authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) => {
   const parsed = signupSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+    res.status(400).json(buildValidationPayload(parsed.error));
     return;
   }
 
@@ -48,8 +83,8 @@ authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) =>
 
   if (adminConflict || customerConflict || identityConflict) {
     res.status(409).json({
-      error: 'SIGNUP_CONFLICT',
-      message: 'لا يمكن إنشاء حساب بهذه البيانات.',
+      error: 'ACCOUNT_ALREADY_EXISTS',
+      message: ACCOUNT_EXISTS_MESSAGE,
     });
     return;
   }
@@ -61,12 +96,24 @@ authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) =>
     parallelism: 1,
   });
 
-  const customer = await Customer.create({
-    name: parsed.data.name,
-    mobile: normalizedMobile,
-    passwordHash,
-    active: true,
-  });
+  let customer;
+  try {
+    customer = await Customer.create({
+      name: parsed.data.name,
+      mobile: normalizedMobile,
+      passwordHash,
+      active: true,
+    });
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      res.status(409).json({
+        error: 'ACCOUNT_ALREADY_EXISTS',
+        message: ACCOUNT_EXISTS_MESSAGE,
+      });
+      return;
+    }
+    throw err;
+  }
 
   try {
     await AuthIdentity.create({
@@ -74,14 +121,17 @@ authRouter.post('/signup', signupLimiter, async (req: Request, res: Response) =>
       kind: 'customer',
       refId: customer._id,
     });
-  } catch {
+  } catch (err) {
     // Roll back customer if concurrent signup raced on the unique AuthIdentity index
     await Customer.deleteOne({ _id: customer._id });
-    res.status(409).json({
-      error: 'SIGNUP_CONFLICT',
-      message: 'لا يمكن إنشاء حساب بهذه البيانات.',
-    });
-    return;
+    if (isDuplicateKeyError(err)) {
+      res.status(409).json({
+        error: 'ACCOUNT_ALREADY_EXISTS',
+        message: ACCOUNT_EXISTS_MESSAGE,
+      });
+      return;
+    }
+    throw err;
   }
 
   await AuditLog.create({
@@ -123,7 +173,7 @@ authRouter.post('/login', loginLimiter, async (req: Request, res: Response) => {
 
   const parsed = loginSchema.safeParse(normalizedBody);
   if (!parsed.success) {
-    res.status(400).json({ error: 'VALIDATION_ERROR', message: firstZodMessage(parsed.error) });
+    res.status(400).json(buildValidationPayload(parsed.error));
     return;
   }
 

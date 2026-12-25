@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, apiFetch, setCsrfToken } from '../api/client';
 import { FormField } from '../components/FormField';
@@ -50,8 +50,13 @@ export function LoginPage() {
     confirmPassword?: string;
   }>({});
 
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<{
+    code?: string;
+    message: string;
+    retryable?: boolean;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const loginPasswordInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!initialized) return;
@@ -62,15 +67,14 @@ export function LoginPage() {
     }
   }, [initialized, role, navigate, fromPath]);
 
-  const handleLoginSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submitLogin = async () => {
     setSubmitError(null);
     const next: { identifier?: string; password?: string } = {};
     if (identifier.trim().length < 2) {
       next.identifier = 'يرجى إدخال رقم الموبايل أو اسم المستخدم.';
     }
     if (loginPassword.length < 6) {
-      next.password = 'يرجى إدخال كلمة المرور (٦ أحرف على الأقل).';
+      next.password = 'كلمة المرور يجب أن تكون ٦ أحرف على الأقل.';
     }
     setLoginErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -94,16 +98,48 @@ export function LoginPage() {
         navigate(fromPath, { replace: true });
       }
     } catch (err) {
-      setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذر تسجيل الدخول الآن، حاول مرة أخرى.',
-      );
+      if (err instanceof ApiError) {
+        if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
+          setLoginErrors({
+            identifier: err.fieldErrors.identifier,
+            password: err.fieldErrors.password,
+          });
+          return;
+        }
+        if (err.status === 429 || err.code === 'LOGIN_RATE_LIMITED') {
+          setSubmitError({
+            code: err.code,
+            message: 'محاولات دخول كثيرة خلال وقت قصير. يرجى الانتظار عدة دقائق ثم المحاولة مرة أخرى.',
+          });
+          return;
+        }
+        if (err.code === 'NETWORK_ERROR' || err.status >= 500) {
+          setSubmitError({
+            code: err.code,
+            message: 'تعذر إتمام تسجيل الدخول بسبب مشكلة في الاتصال أو الخادم. بياناتك ما زالت محفوظة.',
+            retryable: true,
+          });
+          return;
+        }
+        setSubmitError({ code: err.code, message: err.message });
+        return;
+      }
+      setSubmitError({
+        code: 'NETWORK_ERROR',
+        message: 'تعذر الاتصال بالخادم. بياناتك ما زالت محفوظة، يرجى المحاولة مرة أخرى.',
+        retryable: true,
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleSignupSubmit = async (e: FormEvent) => {
+  const handleLoginSubmit = (e: FormEvent) => {
     e.preventDefault();
+    void submitLogin();
+  };
+
+  const submitSignup = async () => {
     setSubmitError(null);
     const next: {
       name?: string;
@@ -113,16 +149,17 @@ export function LoginPage() {
     } = {};
 
     if (name.trim().length < 2) {
-      next.name = 'يرجى كتابة الاسم بالكامل.';
+      next.name = 'يرجى كتابة الاسم بالكامل (حرفين على الأقل).';
     }
     if (!isValidEgyptianMobile(mobile)) {
-      next.mobile = 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).';
+      next.mobile =
+        'رقم الموبايل غير صحيح. يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015 ويتكون من ١١ رقما (مثال: 01012345678).';
     }
     if (signupPassword.length < 8) {
-      next.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.';
+      next.password = 'كلمة المرور قصيرة جدا. يجب أن تكون ٨ أحرف على الأقل.';
     }
     if (confirmPassword !== signupPassword) {
-      next.confirmPassword = 'كلمتا المرور غير متطابقتين.';
+      next.confirmPassword = 'كلمتا المرور غير متطابقتين. يرجى التأكد من تطابقهما.';
     }
     setSignupErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -142,12 +179,62 @@ export function LoginPage() {
       dispatch(setCustomerSession(res.user as CustomerUser));
       navigate(fromPath, { replace: true });
     } catch (err) {
-      setSubmitError(
-        err instanceof ApiError ? err.message : 'تعذر إنشاء الحساب الآن، حاول مرة أخرى.',
-      );
+      if (err instanceof ApiError) {
+        if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
+          setSignupErrors({
+            name: err.fieldErrors.name,
+            mobile: err.fieldErrors.mobile,
+            password: err.fieldErrors.password,
+            confirmPassword: err.fieldErrors.confirmPassword,
+          });
+          return;
+        }
+        if (err.code === 'ACCOUNT_ALREADY_EXISTS' || err.status === 409) {
+          setSubmitError({
+            code: 'ACCOUNT_ALREADY_EXISTS',
+            message: err.message,
+          });
+          return;
+        }
+        if (err.status === 429 || err.code === 'SIGNUP_RATE_LIMITED') {
+          setSubmitError({
+            code: err.code,
+            message: 'محاولات إنشاء حساب كثيرة خلال وقت قصير. يرجى الانتظار عدة دقائق ثم المحاولة مرة أخرى.',
+          });
+          return;
+        }
+        if (err.code === 'NETWORK_ERROR' || err.status >= 500) {
+          setSubmitError({
+            code: err.code,
+            message: 'لم يتم إنشاء الحساب بسبب مشكلة في الاتصال أو الخادم. جميع بياناتك ما زالت محفوظة.',
+            retryable: true,
+          });
+          return;
+        }
+        setSubmitError({ code: err.code, message: err.message });
+        return;
+      }
+      setSubmitError({
+        code: 'NETWORK_ERROR',
+        message: 'لم يتم إنشاء الحساب لتعذر الاتصال بالخادم. جميع بياناتك ما زالت محفوظة.',
+        retryable: true,
+      });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSignupSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void submitSignup();
+  };
+
+  const switchToLoginWithMobile = () => {
+    setIdentifier(mobile.trim());
+    setLoginErrors({});
+    setSubmitError(null);
+    setTab('login');
+    window.requestAnimationFrame(() => loginPasswordInputRef.current?.focus());
   };
 
   if (!initialized) {
@@ -234,6 +321,7 @@ export function LoginPage() {
             <FormField id="auth-login-pass" label="كلمة المرور" required error={loginErrors.password}>
               <div className="relative">
                 <input
+                  ref={loginPasswordInputRef}
                   id="auth-login-pass"
                   type={showLoginPass ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -263,12 +351,22 @@ export function LoginPage() {
             </FormField>
 
             {submitError && (
-              <p
+              <div
                 role="alert"
-                className="rounded-[14px] border border-danger/25 bg-danger-bg px-4 py-3 text-sm font-medium text-danger"
+                className="space-y-2.5 rounded-[14px] border border-danger/25 bg-danger-bg px-4 py-3 text-sm font-medium text-danger"
               >
-                {submitError}
-              </p>
+                <p>{submitError.message}</p>
+                {submitError.retryable && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void submitLogin()}
+                    className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-danger/40 bg-surface px-4 text-sm font-bold text-danger hover:bg-danger-bg disabled:opacity-60"
+                  >
+                    إعادة المحاولة
+                  </button>
+                )}
+              </div>
             )}
 
             <button
@@ -305,6 +403,7 @@ export function LoginPage() {
               <input
                 id="auth-mobile"
                 type="tel"
+                inputMode="tel"
                 dir="ltr"
                 autoComplete="tel"
                 value={mobile}
@@ -377,12 +476,31 @@ export function LoginPage() {
             </FormField>
 
             {submitError && (
-              <p
+              <div
                 role="alert"
-                className="rounded-[14px] border border-danger/25 bg-danger-bg px-4 py-3 text-sm font-medium text-danger"
+                className="space-y-3 rounded-[14px] border border-danger/25 bg-danger-bg px-4 py-3 text-sm font-medium text-danger"
               >
-                {submitError}
-              </p>
+                <p>{submitError.message}</p>
+                {submitError.code === 'ACCOUNT_ALREADY_EXISTS' && (
+                  <button
+                    type="button"
+                    onClick={switchToLoginWithMobile}
+                    className="inline-flex min-h-11 items-center justify-center rounded-[12px] bg-maroon px-5 text-sm font-bold text-white hover:bg-maroon-dark"
+                  >
+                    تسجيل الدخول
+                  </button>
+                )}
+                {submitError.retryable && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void submitSignup()}
+                    className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-danger/40 bg-surface px-4 text-sm font-bold text-danger hover:bg-danger-bg disabled:opacity-60"
+                  >
+                    إعادة المحاولة
+                  </button>
+                )}
+              </div>
             )}
 
             <button
