@@ -15,6 +15,7 @@ export function ShopPage() {
   const urlQuery = searchParams.get('q') ?? '';
 
   const [categories, setCategories] = useState<ApiCategory[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [queryOverride, setQueryOverride] = useState<string | null>(null);
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   if (urlQuery !== prevUrlQuery) {
@@ -50,6 +51,7 @@ export function ShopPage() {
       .then((res) => {
         if (!active) return;
         setCategories(res.categories);
+        setCategoriesLoaded(true);
       })
       .catch(() => {
         // Keep fallback "الكل" chip if categories request fails
@@ -58,6 +60,19 @@ export function ShopPage() {
       active = false;
     };
   }, []);
+
+  // Protect against dead category links: once categories and products load,
+  // if URL category is unknown and produced no products, strip it (preserving q)
+  useEffect(() => {
+    if (!categoriesLoaded || loading || error) return;
+    if (category === 'all') return;
+    const isKnownSlug = categories.some((c) => c.slug === category);
+    if (!isKnownSlug && products.length === 0) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('category');
+      setSearchParams(next, { replace: true });
+    }
+  }, [categoriesLoaded, loading, error, category, categories, products.length, searchParams, setSearchParams]);
 
   // Debounce: لا نرسل طلب بحث مع كل حرف، ننتظر ٤٠٠ مللي ثانية بعد توقف الكتابة
   useEffect(() => {

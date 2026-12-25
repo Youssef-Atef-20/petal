@@ -1,21 +1,50 @@
 import { ArrowLeft, Gift, ShieldCheck, Sparkles, Truck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, apiFetch, type ApiProductSummary } from '../api/client';
+import {
+  ApiError,
+  apiFetch,
+  type ApiCategory,
+  type ApiProductSummary,
+} from '../api/client';
 import { ProductCard } from '../components/ProductCard';
 import { STORE_CONFIG } from '../data/seed';
+import { buildImageSrcSet, optimizeImageUrl, toArabicIndic } from '../utils/format';
+
+interface CategoryCardItem {
+  _id: string;
+  name: string;
+  slug: string;
+  description: string;
+  productCount: number;
+  imageUrl: string;
+  imageSrcSet?: string;
+  imageAlt: string;
+}
+
+const FALLBACK_CATEGORY_DESCRIPTION = 'قطع يدوية وهدايا تنفذ عند الطلب بعناية.';
 
 export function HomePage() {
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [products, setProducts] = useState<ApiProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const loadCatalog = useCallback(async () => {
+    return Promise.all([
+      apiFetch<{ categories: ApiCategory[] }>('/api/categories'),
+      apiFetch<{ products: ApiProductSummary[] }>('/api/products'),
+    ]);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    apiFetch<{ products: ApiProductSummary[] }>('/api/products')
-      .then((res) => {
+    loadCatalog()
+      .then(([catRes, prodRes]) => {
         if (!active) return;
-        setProducts(res.products);
+        setCategories(catRes.categories);
+        setProducts(prodRes.products);
         setError(null);
       })
       .catch((err) => {
@@ -32,31 +61,44 @@ export function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadCatalog, reloadKey]);
 
-  const accessories = products
-    .filter(
-      (p) =>
-        p.line === 'accessory' ||
-        (typeof p.category === 'object' && p.category?.slug === 'accessories'),
-    )
-    .slice(0, 4);
-  const mugs = products
-    .filter(
-      (p) =>
-        p.line === 'mug' ||
-        (typeof p.category === 'object' && p.category?.slug === 'rhinestone-mugs'),
-    )
-    .slice(0, 4);
+  const productsByCategory = new Map<string, ApiProductSummary[]>();
+  for (const product of products) {
+    const catId =
+      typeof product.category === 'object' && product.category
+        ? product.category._id
+        : typeof product.category === 'string'
+          ? product.category
+          : '';
+    if (!catId) continue;
+    const list = productsByCategory.get(catId);
+    if (list) {
+      list.push(product);
+    } else {
+      productsByCategory.set(catId, [product]);
+    }
+  }
 
-  const accessoriesSlug =
-    typeof accessories[0]?.category === 'object' && accessories[0].category
-      ? accessories[0].category.slug
-      : 'accessories';
-  const mugsSlug =
-    typeof mugs[0]?.category === 'object' && mugs[0].category
-      ? mugs[0].category.slug
-      : 'rhinestone-mugs';
+  const categoryCards: CategoryCardItem[] = [];
+  for (const cat of categories) {
+    const catProducts = productsByCategory.get(cat._id);
+    if (!catProducts || catProducts.length === 0) continue;
+    const firstProduct = catProducts[0];
+    const rawUrl = firstProduct?.images[0]?.url || '/images/hero-petal-480.webp';
+    categoryCards.push({
+      _id: cat._id,
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description?.trim() || FALLBACK_CATEGORY_DESCRIPTION,
+      productCount: catProducts.length,
+      imageUrl: optimizeImageUrl(rawUrl, 600),
+      imageSrcSet: buildImageSrcSet(rawUrl),
+      imageAlt: firstProduct?.images[0]?.alt || cat.name,
+    });
+  }
+
+  const featuredProducts = products.slice(0, 8);
 
   return (
     <div className="w-full">
@@ -70,12 +112,12 @@ export function HomePage() {
             </span>
 
             <h1 className="text-3xl font-extrabold leading-[1.3] text-ink sm:text-4xl lg:text-5xl">
-              لمسة هادئة لهداياك وإكسسواراتك اليومية
+              لمسة هادئة لهداياك وقطعك اليدوية
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-muted">
-              اكسسوارات يدوية رقيقة ومجات مزينة بالاستراس، تنفذ خصيصا لك بعد تأكيد الطلب، مع
-              تغليف هدايا أنيق وبطاقة إهداء مجانية داخل المنصورة.
+              قطع يدوية رقيقة وهدايا مميزة، تنفذ عند الطلب بعد التأكيد داخل المنصورة، مع
+              تغليف هدايا أنيق وبطاقة إهداء مجانية.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -104,188 +146,152 @@ export function HomePage() {
               height={600}
               fetchPriority="high"
               decoding="async"
-              alt="تشكيلة اكسسوارات يدوية من اللؤلؤ والمخمل مع مج مزين بالاستراس على قماش كريمي"
+              alt="تشكيلة قطع يدوية وهدايا من Petal على قماش كريمي"
               className="h-full w-full object-cover"
             />
           </div>
         </div>
       </section>
 
-      {/* Categories: Accessories Primary, Rhinestone Mugs Add-on */}
-      <section data-reveal className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-2xl font-bold text-ink">خطوط المنتجات</h2>
-            <p className="text-sm text-muted">الاكسسوارات اليدوية خطنا الأساسي، والمجات إضافة مميزة للهدايا.</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-12">
-          <Link
-            to={`/shop?category=${encodeURIComponent(accessoriesSlug)}`}
-            className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-7 md:h-[280px]"
-          >
-            <img
-              src="/images/accessory-bracelet.webp"
-              srcSet="/images/accessory-bracelet-400.webp 400w, /images/accessory-bracelet.webp 600w"
-              sizes="(max-width: 767px) calc(100vw - 32px), 58vw"
-              width={600}
-              height={600}
-              loading="lazy"
-              decoding="async"
-              alt="اكسسوارات يدوية من اللؤلؤ والكريستال"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-              <span className="inline-block rounded-full bg-cream/95 px-2.5 py-0.5 text-xs font-bold text-maroon">
-                الخط الأساسي
-              </span>
-              <h3 className="mt-2 text-2xl font-extrabold">الاكسسوارات اليدوية</h3>
-              <p className="mt-1 text-sm text-cream/95">أساور، مشابك شعر، وعقود تنفذ بتعديلات ألوان ومقاسات واضحة.</p>
-            </div>
-          </Link>
-
-          <Link
-            to={`/shop?category=${encodeURIComponent(mugsSlug)}`}
-            className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[260px] md:col-span-5 md:h-[280px]"
-          >
-            <img
-              src="/images/rhinestone-mug.webp"
-              srcSet="/images/rhinestone-mug-400.webp 400w, /images/rhinestone-mug.webp 600w"
-              sizes="(max-width: 767px) calc(100vw - 32px), 42vw"
-              width={600}
-              height={600}
-              loading="lazy"
-              decoding="async"
-              alt="مجات سيراميك مزينة بالاستراس"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-              <span className="inline-block rounded-full bg-blush px-2.5 py-0.5 text-xs font-bold text-ink">
-                خط الهدايا الإضافي
-              </span>
-              <h3 className="mt-2 text-2xl font-extrabold">مجات الاستراس</h3>
-              <p className="mt-1 text-sm text-cream/95">يمكن طلبها منفردة أو إضافتها مع أي إكسسوار كهدية متكاملة.</p>
-            </div>
-          </Link>
-        </div>
-      </section>
-
       {error && (
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <div role="alert" className="rounded-[16px] border border-danger/25 bg-danger-bg p-4 text-sm font-medium text-danger">
-            {error}
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-danger/25 bg-danger-bg p-4 text-sm font-medium text-danger"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setError(null);
+                setReloadKey((k) => k + 1);
+              }}
+              className="min-h-11 rounded-[12px] border border-danger/40 bg-surface px-4 text-sm font-bold text-danger hover:bg-danger-bg"
+            >
+              إعادة المحاولة
+            </button>
           </div>
         </div>
       )}
 
+      {/* Dynamic Categories Section */}
+      {!error && (loading || categoryCards.length > 0) && (
+        <section data-reveal className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-2xl font-bold text-ink">أقسام المتجر</h2>
+              <p className="text-sm text-muted">تصفح الأقسام المتاحة واختر ما يناسب ذوقك أو هديتك.</p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-[220px] animate-pulse rounded-[18px] border border-border bg-surface-warm sm:h-[240px]"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {categoryCards.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                  className="group relative flex h-[220px] overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] sm:h-[240px]"
+                >
+                  <img
+                    src={cat.imageUrl}
+                    srcSet={cat.imageSrcSet}
+                    sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 50vw, 33vw"
+                    width={600}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
+                    alt={cat.imageAlt}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                    <span className="inline-block rounded-full bg-cream/95 px-2.5 py-0.5 text-xs font-bold text-maroon">
+                      {toArabicIndic(cat.productCount)} منتجات
+                    </span>
+                    <h3 className="mt-2 text-2xl font-extrabold">{cat.name}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-cream/95">{cat.description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Dynamic Featured Products Grid */}
       {!error && (
-        <>
-          {/* Primary Product Grid: Accessories */}
-          <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-2xl font-bold text-ink">مختارات الاكسسوارات اليدوية</h2>
-                <p className="text-sm text-muted">جميع القطع تصنع عند الطلب داخل المنصورة.</p>
-              </div>
-              <Link
-                to="/shop"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
-              >
-                <span>عرض الكل</span>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </Link>
+        <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-ink">مختارات من المتجر</h2>
+              <p className="text-sm text-muted">جميع القطع تصنع عند الطلب داخل المنصورة.</p>
             </div>
+            <Link
+              to="/shop"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
+            >
+              <span>عرض الكل</span>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
 
-            {loading ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {[1, 2, 3, 4].map((n) => (
-                  <div
-                    key={n}
-                    className="flex flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
-                  >
-                    <div className="aspect-square w-full animate-pulse bg-surface-warm" />
-                    <div className="flex flex-col gap-2 p-3 sm:p-4">
-                      <div className="h-3 w-20 animate-pulse rounded bg-surface-warm" />
-                      <div className="h-5 w-4/5 animate-pulse rounded bg-surface-warm" />
-                      <div className="mt-2 flex items-center justify-between pt-2">
-                        <div className="h-5 w-16 animate-pulse rounded bg-surface-warm" />
-                        <div className="h-3 w-14 animate-pulse rounded bg-surface-warm" />
-                      </div>
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="flex flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                >
+                  <div className="aspect-square w-full animate-pulse bg-surface-warm" />
+                  <div className="flex flex-col gap-2 p-3 sm:p-4">
+                    <div className="h-3 w-20 animate-pulse rounded bg-surface-warm" />
+                    <div className="h-5 w-4/5 animate-pulse rounded bg-surface-warm" />
+                    <div className="mt-2 flex items-center justify-between pt-2">
+                      <div className="h-5 w-16 animate-pulse rounded bg-surface-warm" />
+                      <div className="h-3 w-14 animate-pulse rounded bg-surface-warm" />
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : accessories.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {accessories.map((product) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-[16px] border border-border bg-surface p-6 text-sm text-muted">
-                لا توجد اكسسوارات منشورة حاليا.
+                </div>
+              ))}
+            </div>
+          ) : featuredProducts.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {featuredProducts.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-[18px] border border-border bg-surface p-6 text-center shadow-[var(--shadow-card)] sm:p-8">
+              <p className="text-base font-bold text-ink">لا توجد منتجات منشورة حاليا.</p>
+              <p className="mt-1 text-sm text-muted">
+                يمكن إرسال فكرة أو تصميم خاص لتنفيذه عند الطلب.
               </p>
-            )}
-          </section>
-
-          {/* Secondary Line: Rhinestone Mugs */}
-          <section data-reveal className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-2xl font-bold text-ink">مجات مزينة بالاستراس</h2>
-                <p className="text-sm text-muted">مغلفة بحماية إضافية للتوصيل المنزلي داخل المنصورة.</p>
-              </div>
               <Link
-                to={`/shop?category=${encodeURIComponent(mugsSlug)}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border-strong bg-surface px-4 text-sm font-semibold text-maroon hover:border-maroon hover:bg-surface-blush"
+                to="/custom-design"
+                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-[16px] bg-maroon px-5 text-sm font-bold text-white hover:bg-maroon-dark"
               >
-                <span>تصفح المجات</span>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                طلب تصميم خاص
               </Link>
             </div>
-
-            {loading ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {[1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="flex flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
-                  >
-                    <div className="aspect-square w-full animate-pulse bg-surface-warm" />
-                    <div className="flex flex-col gap-2 p-3 sm:p-4">
-                      <div className="h-3 w-20 animate-pulse rounded bg-surface-warm" />
-                      <div className="h-5 w-4/5 animate-pulse rounded bg-surface-warm" />
-                      <div className="mt-2 flex items-center justify-between pt-2">
-                        <div className="h-5 w-16 animate-pulse rounded bg-surface-warm" />
-                        <div className="h-3 w-14 animate-pulse rounded bg-surface-warm" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : mugs.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {mugs.map((product) => (
-                  <ProductCard key={product._id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-[16px] border border-border bg-surface p-6 text-sm text-muted">
-                لا توجد مجات منشورة حاليا.
-              </p>
-            )}
-          </section>
-        </>
+          )}
+        </section>
       )}
 
       {/* How It Works & Honest Policies */}
       <section data-reveal className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-[20px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-8">
           <h2 className="text-2xl font-bold text-ink">كيف يتم الطلب من Petal؟</h2>
-          <p className="mt-1 text-sm text-muted">بدون إنشاء حساب — خطوات بسيطة وواضحة.</p>
+          <p className="mt-1 text-sm text-muted">خطوات بسيطة وواضحة من الاختيار حتى الاستلام.</p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <div className="rounded-[16px] border border-border bg-cream p-4">
