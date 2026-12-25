@@ -2,49 +2,49 @@
   "specVersion": "1.0",
   "host": {
     "displayName": "Petal",
-    "identifier": "petal-yg.vercel.app"
+    "identifier": "petal.handmadeegypt.workers.dev"
   },
   "entries": [
     {
-      "identifier": "urn:air:petal-yg.vercel.app:docs:llms",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:docs:llms",
       "displayName": "Petal — ملخص المتجر",
       "type": "text/markdown",
-      "url": "https://petal-yg.vercel.app/llms.txt",
-      "description": "ملخص متجر Petal للمنتجات اليدوية المصنوعة عند الطلب في مدينة المنصورة: إكسسوارات يدوية ومجات مزينة بالاستراس، توصيل منزلي داخل المنصورة فقط، وعربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام."
+      "url": "https://petal.handmadeegypt.workers.dev/llms.txt",
+      "description": "ملخص متجر Petal للقطع اليدوية والهدايا المصنوعة عند الطلب في مدينة المنصورة، مع توصيل منزلي داخل المنصورة وعربون ٥٠٪ عبر إنستاباي والباقي عند الاستلام."
     },
     {
-      "identifier": "urn:air:petal-yg.vercel.app:web:home",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:web:home",
       "displayName": "Petal — الصفحة الرئيسية",
       "type": "text/html",
-      "url": "https://petal-yg.vercel.app/",
-      "description": "الصفحة الرئيسية لمتجر Petal في المنصورة، تعرض الإكسسوارات اليدوية ومجات الاستراس وطريقة الطلب عبر الموقع وتأكيد واتساب."
+      "url": "https://petal.handmadeegypt.workers.dev/",
+      "description": "الصفحة الرئيسية لمتجر Petal في المنصورة، تعرض أقسام المتجر والمختارات وطريقة الطلب عبر الموقع وتأكيد واتساب."
     },
     {
-      "identifier": "urn:air:petal-yg.vercel.app:web:shop",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:web:shop",
       "displayName": "Petal — المتجر والكتالوج",
       "type": "text/html",
-      "url": "https://petal-yg.vercel.app/shop",
-      "description": "تصفح المنتجات المتاحة حاليا في Petal مع الأسعار والتعديلات ومدة التنفيذ المباشرة من الموقع."
+      "url": "https://petal.handmadeegypt.workers.dev/shop",
+      "description": "تصفح القطع اليدوية والهدايا المتاحة حاليا في Petal مع الأسعار والتعديلات ومدة التنفيذ المباشرة من الموقع."
     },
     {
-      "identifier": "urn:air:petal-yg.vercel.app:web:custom-design",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:web:custom-design",
       "displayName": "Petal — طلب تصميم خاص",
       "type": "text/html",
-      "url": "https://petal-yg.vercel.app/custom-design",
-      "description": "نموذج إرسال فكرة تصميم خاص لمراجعتها وتحديد السعر ومدة التنفيذ."
+      "url": "https://petal.handmadeegypt.workers.dev/custom-design",
+      "description": "نموذج إرسال فكرة تصميم خاص مع صورة مرجعية لمراجعتها وتحديد السعر ومدة التنفيذ."
     },
     {
-      "identifier": "urn:air:petal-yg.vercel.app:web:track",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:web:track",
       "displayName": "Petal — تتبع الطلب",
       "type": "text/html",
-      "url": "https://petal-yg.vercel.app/track",
+      "url": "https://petal.handmadeegypt.workers.dev/track",
       "description": "متابعة حالة الطلب والمبالغ باستخدام رقم الطلب ورقم الموبايل."
     },
     {
-      "identifier": "urn:air:petal-yg.vercel.app:web:policies",
+      "identifier": "urn:air:petal.handmadeegypt.workers.dev:web:policies",
       "displayName": "Petal — السياسات وطريقة الطلب",
       "type": "text/html",
-      "url": "https://petal-yg.vercel.app/policies",
+      "url": "https://petal.handmadeegypt.workers.dev/policies",
       "description": "تفاصيل الصنع عند الطلب، عربون ٥٠٪ عبر إنستاباي، سياسة الإلغاء، الاستبدال عند العيوب أو الكسر، والتوصيل داخل المنصورة."
     }
   ]
