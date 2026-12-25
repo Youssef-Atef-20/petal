@@ -241,13 +241,14 @@ accountRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) 
   const requests = await CustomRequest.find({ customerId: req.customer!.sub })
     .sort({ createdAt: -1 })
     .select(
-      'description status quotedPrice quotedLeadTime quotedDeposit depositPaid quoteNote customerDecisionAt createdAt updatedAt',
+      'requestCode description status quotedPrice quotedLeadTime quotedDeposit depositPaid quoteNote customerDecisionAt createdAt updatedAt',
     )
     .lean();
 
   res.json({
     requests: requests.map((r) => ({
       id: String(r._id),
+      requestCode: r.requestCode ?? null,
       description: r.description,
       status: r.status,
       quotedPrice: r.quotedPrice ?? null,
@@ -293,12 +294,13 @@ accountRouter.post(
     }
 
     const accepted = parsed.data.decision === 'accepted';
+    const codeLabel = updated.requestCode ? ` (${updated.requestCode})` : '';
     await notifyAdmin({
       type: accepted ? 'custom_quote_accepted' : 'custom_quote_rejected',
       title: accepted ? 'الزبون وافق على السعر المقترح' : 'الزبون رفض السعر المقترح',
       message: accepted
-        ? `وافق ${updated.customerName} على سعر الطلب الخاص ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م.`
-        : `رفض ${updated.customerName} السعر المقترح للطلب الخاص ${updated.quotedPrice} ج.م.`,
+        ? `وافق ${updated.customerName} على سعر الطلب الخاص${codeLabel} ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م.`
+        : `رفض ${updated.customerName} السعر المقترح للطلب الخاص${codeLabel} ${updated.quotedPrice} ج.م.`,
       link: '/admin/custom-requests',
       entityType: 'custom_request',
       entityId: String(updated._id),

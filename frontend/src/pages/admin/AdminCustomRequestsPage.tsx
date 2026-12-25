@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Eye, MessageCircle, PackageCheck, Play, Truck, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, MessageCircle, PackageCheck, Play, Search, Truck, X, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch, type ApiCustomRequest } from '../../api/client';
 import { Price } from '../../components/Price';
@@ -53,6 +53,7 @@ export function AdminCustomRequestsPage() {
   const [quotedDeposit, setQuotedDeposit] = useState('');
   const [quotedLeadTime, setQuotedLeadTime] = useState('');
   const [quoteNote, setQuoteNote] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [saving, setSaving] = useState(false);
 
   const loadRequests = async () => {
@@ -155,7 +156,14 @@ export function AdminCustomRequestsPage() {
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </button>
             <div>
-              <p className="text-xs text-muted">تفاصيل طلب التصميم الخاص</p>
+              <p className="text-xs text-muted">
+                تفاصيل طلب التصميم الخاص
+                {req.requestCode && (
+                  <span dir="ltr" className="ms-2 font-bold text-maroon">
+                    {req.requestCode}
+                  </span>
+                )}
+              </p>
               <h1 className="text-2xl font-extrabold text-maroon">{req.customerName}</h1>
             </div>
           </div>
@@ -481,13 +489,54 @@ export function AdminCustomRequestsPage() {
     );
   }
 
+  const filteredRequests = requests.filter((req) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (req.requestCode ?? '').toLowerCase().includes(q) ||
+      req.customerName.toLowerCase().includes(q) ||
+      req.mobile.toLowerCase().includes(q) ||
+      req.description.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">طلبات التصميم الخاص</h1>
-        <p className="mt-1 text-sm text-muted">
-          مراجعة أفكار التصميم الخاص وتحديد السعر والعربون ومدة التنفيذ قبل التأكيد.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">طلبات التصميم الخاص</h1>
+          <p className="mt-1 text-sm text-muted">
+            مراجعة أفكار التصميم الخاص وتحديد السعر والعربون ومدة التنفيذ قبل التأكيد.
+          </p>
+        </div>
+
+        <div className="relative w-full sm:max-w-xs">
+          <label htmlFor="admin-custom-search" className="sr-only">
+            البحث برقم الطلب أو العميل
+          </label>
+          <Search
+            className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            id="admin-custom-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="البحث برقم الطلب أو الاسم أو الموبايل..."
+            className="min-h-11 w-full rounded-[16px] border border-border-strong bg-surface pe-10 ps-10 text-sm text-ink placeholder:text-muted/80"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="مسح البحث"
+              className="touch-target absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted hover:text-maroon"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {loading && <p className="text-sm text-muted">جار التحميل...</p>}
@@ -499,23 +548,30 @@ export function AdminCustomRequestsPage() {
           {error}
         </div>
       )}
-      {!loading && !error && requests.length === 0 && (
+      {!loading && !error && filteredRequests.length === 0 && (
         <p className="rounded-[18px] border border-border bg-surface p-6 text-sm text-muted">
-          لا توجد طلبات تصميم خاص حاليا.
+          {searchQuery.trim()
+            ? 'لا توجد طلبات مطابقة لنتيجة البحث.'
+            : 'لا توجد طلبات تصميم خاص حاليا.'}
         </p>
       )}
 
-      {requests.length > 0 && (
+      {filteredRequests.length > 0 && (
         <>
           <div className="space-y-3 md:hidden">
-            {requests.map((req) => (
+            {filteredRequests.map((req) => (
               <article
                 key={req._id}
                 className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-base font-extrabold text-maroon">{req.customerName}</p>
+                    {req.requestCode && (
+                      <p dir="ltr" className="text-start text-xs font-extrabold text-maroon">
+                        {req.requestCode}
+                      </p>
+                    )}
+                    <p className="text-base font-extrabold text-ink">{req.customerName}</p>
                     <p dir="ltr" className="text-start text-sm text-muted">
                       {req.mobile}
                     </p>
@@ -546,9 +602,10 @@ export function AdminCustomRequestsPage() {
           </div>
 
           <div className="hidden overflow-x-auto rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] md:block">
-            <table className="w-full min-w-[680px] text-start text-sm">
+            <table className="w-full min-w-[740px] text-start text-sm">
               <thead className="border-b border-border bg-surface-warm/70 text-ink">
                 <tr>
+                  <th className="px-4 py-3 text-start font-bold">رقم الطلب</th>
                   <th className="px-4 py-3 text-start font-bold">العميل</th>
                   <th className="px-4 py-3 text-start font-bold">الهاتف</th>
                   <th className="px-4 py-3 text-start font-bold">الحالة</th>
@@ -557,8 +614,11 @@ export function AdminCustomRequestsPage() {
                 </tr>
               </thead>
               <tbody>
-                {requests.map((req) => (
+                {filteredRequests.map((req) => (
                   <tr key={req._id} className="border-b border-border last:border-b-0">
+                    <td dir="ltr" className="px-4 py-3 text-start font-bold text-maroon">
+                      {req.requestCode ?? '—'}
+                    </td>
                     <td className="px-4 py-3 font-semibold text-ink">{req.customerName}</td>
                     <td className="px-4 py-3 text-muted">
                       <span dir="ltr">{req.mobile}</span>

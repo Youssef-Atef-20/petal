@@ -2,6 +2,7 @@ import { CheckCircle2, ImagePlus, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, apiFetch, uploadToCloudinarySigned } from '../api/client';
+import { CopyOrderCode } from '../components/CopyOrderCode';
 import { FormField } from '../components/FormField';
 import { WhatsAppContactButton } from '../components/WhatsAppContactButton';
 import { useAppSelector } from '../store/hooks';
@@ -21,11 +22,13 @@ export function CustomDesignPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadAreaRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; idea?: string }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState('');
+  const [submittedRequestCode, setSubmittedRequestCode] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -70,39 +73,51 @@ export function CustomDesignPage() {
     if (!isValidEgyptianMobile(phone)) next.phone = 'يرجى إدخال رقم موبايل مصري صحيح.';
     if (idea.trim().length < 15) next.idea = 'يرجى توضيح الفكرة أو التخصيص المطلوب (١٥ حرفا على الأقل).';
     setErrors(next);
+
+    if (!selectedFile) {
+      setFileError('لازم ترفع صورة مرجعية للتصميم المطلوب.');
+      if (Object.keys(next).length === 0) {
+        uploadAreaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        uploadAreaRef.current?.focus();
+      }
+      return;
+    }
+
     if (Object.keys(next).length > 0) return;
 
     setSubmitting(true);
     try {
       const referenceImageIds: string[] = [];
-      if (selectedFile) {
-        try {
-          const uploaded = await uploadToCloudinarySigned(
-            selectedFile,
-            '/api/uploads/custom-reference',
-            'custom_reference',
-          );
-          referenceImageIds.push(uploaded.publicId);
-        } catch (uploadErr) {
-          // If Cloudinary isn't configured yet, let the user know clearly instead of silently dropping
-          if (uploadErr instanceof ApiError && uploadErr.code === 'UPLOAD_NOT_CONFIGURED') {
-            setSubmitError(uploadErr.message);
-            setSubmitting(false);
-            return;
-          }
-          throw uploadErr;
+      try {
+        const uploaded = await uploadToCloudinarySigned(
+          selectedFile,
+          '/api/uploads/custom-reference',
+          'custom_reference',
+        );
+        referenceImageIds.push(uploaded.publicId);
+      } catch (uploadErr) {
+        // If Cloudinary isn't configured yet, let the user know clearly instead of silently dropping
+        if (uploadErr instanceof ApiError && uploadErr.code === 'UPLOAD_NOT_CONFIGURED') {
+          setSubmitError(uploadErr.message);
+          setSubmitting(false);
+          return;
         }
+        throw uploadErr;
       }
 
-      const res = await apiFetch<{ request: { message: string } }>('/api/custom-requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          customerName: name.trim(),
-          mobile: phone.trim(),
-          description: idea.trim(),
-          referenceImageIds,
-        }),
-      });
+      const res = await apiFetch<{ request: { requestCode?: string; message: string } }>(
+        '/api/custom-requests',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            customerName: name.trim(),
+            mobile: phone.trim(),
+            description: idea.trim(),
+            referenceImageIds,
+          }),
+        },
+      );
+      setSubmittedRequestCode(res.request.requestCode ?? null);
       setSubmittedMessage(res.request.message);
       setSubmitted(true);
     } catch (err) {
@@ -124,6 +139,12 @@ export function CustomDesignPage() {
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-extrabold text-ink">تم استلام طلب التصميم بنجاح</h1>
+          {submittedRequestCode && (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-sm font-semibold text-ink">رقم طلب التصميم الخاص:</p>
+              <CopyOrderCode orderCode={submittedRequestCode} variant="prominent" />
+            </div>
+          )}
           <p className="text-sm leading-relaxed text-muted sm:text-base">
             {submittedMessage}
           </p>
@@ -139,13 +160,14 @@ export function CustomDesignPage() {
               <WhatsAppContactButton
                 className="min-h-12 rounded-[16px] px-5"
                 label="متابعة الطلب عبر واتساب"
-                message={`مرحبا Petal، تم إرسال طلب تصميم خاص باسم ${name.trim()} (${phone.trim()}).`}
+                message={`مرحبا Petal، تم إرسال طلب تصميم خاص${submittedRequestCode ? ` رقم ${submittedRequestCode}` : ''} باسم ${name.trim()} (${phone.trim()}).`}
               />
             )}
             <button
               type="button"
               onClick={() => {
                 setSubmitted(false);
+                setSubmittedRequestCode(null);
                 setIdea('');
                 clearSelectedFile();
               }}
@@ -246,8 +268,13 @@ export function CustomDesignPage() {
           />
         </FormField>
 
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-ink">صورة مرجعية (اختياري)</p>
+        <div ref={uploadAreaRef} tabIndex={-1} className="space-y-2 focus:outline-none">
+          <p className="text-sm font-semibold text-ink">
+            صورة مرجعية
+            <span className="ms-1 text-danger" aria-hidden="true">
+              *
+            </span>
+          </p>
           <input
             ref={fileInputRef}
             id="custom-ref-image"

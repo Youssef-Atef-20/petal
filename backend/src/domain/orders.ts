@@ -180,6 +180,17 @@ export function generateOrderCode(): string {
   return `PTL-${suffix}`;
 }
 
+export function generateCustomRequestCode(): string {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const bytes = randomBytes(6);
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    const b = bytes[i] ?? 0;
+    suffix += alphabet[b % alphabet.length];
+  }
+  return `PTL-C-${suffix}`;
+}
+
 export function formatEGPArabic(amount: number): string {
   const formatted = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(
     Math.round(amount),

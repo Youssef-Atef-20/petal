@@ -44,7 +44,8 @@ export function orderWhatsappUrl(order: AdminOrder): string {
 
 /** رسالة واتساب للزبون تتغير حسب حالة طلب التصميم الخاص الحالية. */
 export function customRequestWhatsappUrl(req: ApiCustomRequest): string {
-  const head = `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal:`;
+  const codePart = req.requestCode ? ` رقم ${req.requestCode}` : '';
+  const head = `مرحبا ${req.customerName}، بخصوص طلب التصميم الخاص من Petal${codePart}:`;
   const depositPaid = req.depositPaid ?? 0;
   const remainder =
     req.quotedPrice !== undefined ? Math.max(0, req.quotedPrice - depositPaid) : undefined;

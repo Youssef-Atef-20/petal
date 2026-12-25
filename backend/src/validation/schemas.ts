@@ -93,7 +93,10 @@ export const createCustomRequestSchema = z.object({
   customerName: z.string().trim().min(2, 'يرجى كتابة الاسم.').max(100),
   mobile: egyptianPhoneSchema,
   description: z.string().trim().min(15, 'يرجى توضيح الفكرة المطلوبة (١٥ حرفا على الأقل).').max(1000),
-  referenceImageIds: z.array(z.string().trim().min(1).max(200)).max(3).default([]),
+  referenceImageIds: z
+    .array(z.string().trim().min(1).max(200))
+    .min(1, 'لازم ترفع صورة مرجعية للتصميم المطلوب.')
+    .max(3, 'الحد الأقصى ٣ صور مرجعية.'),
 });
 
 export const transitionOrderSchema = z.object({

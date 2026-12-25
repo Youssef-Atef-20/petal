@@ -2,6 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiFetch, type ApiMyCustomRequest } from '../api/client';
+import { CopyOrderCode } from './CopyOrderCode';
 import { Price } from './Price';
 import { StatusPill } from './StatusPill';
 import { useAppSelector } from '../store/hooks';
@@ -153,9 +154,14 @@ export function MyCustomRequests() {
           className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-xs text-muted">
-              {new Date(request.createdAt).toLocaleDateString('ar-EG')}
-            </p>
+            <div className="space-y-1">
+              {request.requestCode && (
+                <CopyOrderCode orderCode={request.requestCode} variant="compact" />
+              )}
+              <p className="text-xs text-muted">
+                {new Date(request.createdAt).toLocaleDateString('ar-EG')}
+              </p>
+            </div>
             <StatusPill
               label={STATUS_LABELS[request.status]}
               tone={
@@ -188,6 +194,7 @@ export function MyCustomRequests() {
                 label="استفسار عبر واتساب"
                 message={[
                   'مرحبا Petal، عندي استفسار بخصوص طلب التصميم الخاص:',
+                  request.requestCode ? `رقم الطلب: ${request.requestCode}` : '',
                   customer ? `الاسم: ${customer.name}` : '',
                   customer ? `رقم الموبايل: ${customer.mobile}` : '',
                   `وصف الطلب: ${request.description}`,
@@ -259,6 +266,7 @@ export function MyCustomRequests() {
                 label="استفسار عن السعر عبر واتساب"
                 message={[
                   'مرحبا Petal، عندي استفسار بخصوص السعر المقترح لطلب التصميم الخاص:',
+                  request.requestCode ? `رقم الطلب: ${request.requestCode}` : '',
                   customer ? `الاسم: ${customer.name}` : '',
                   customer ? `رقم الموبايل: ${customer.mobile}` : '',
                   `وصف الطلب: ${request.description}`,
@@ -288,6 +296,7 @@ export function MyCustomRequests() {
                   label="إرسال صورة التحويل وتأكيد العربون على واتساب"
                   message={[
                     'مرحبا Petal، تم تحويل عربون طلب التصميم الخاص:',
+                    request.requestCode ? `رقم الطلب: ${request.requestCode}` : '',
                     customer ? `الاسم: ${customer.name}` : '',
                     customer ? `رقم الموبايل: ${customer.mobile}` : '',
                     `وصف الطلب: ${request.description}`,

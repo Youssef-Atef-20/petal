@@ -158,6 +158,7 @@ const PaymentRecordSchema = new Schema<IPaymentRecord>(
 
 export interface ICustomRequest {
   _id: Types.ObjectId;
+  requestCode?: string;
   customerId?: Types.ObjectId | null;
   customerName: string;
   mobile: string;
@@ -176,6 +177,13 @@ export interface ICustomRequest {
 
 const CustomRequestSchema = new Schema<ICustomRequest>(
   {
+    requestCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      uppercase: true,
+    },
     customerId: { type: Schema.Types.ObjectId, ref: 'Customer', default: null, index: true },
     customerName: { type: String, required: true, trim: true, maxlength: 100 },
     mobile: { type: String, required: true, trim: true, index: true },

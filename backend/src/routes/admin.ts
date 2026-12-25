@@ -750,8 +750,19 @@ adminRouter.patch('/settings', async (req: AuthedRequest, res: Response) => {
 
 // --- Custom Requests ---
 
-adminRouter.get('/custom-requests', async (_req: AuthedRequest, res: Response) => {
-  const requests = await CustomRequest.find().sort({ createdAt: -1 }).limit(100).lean();
+adminRouter.get('/custom-requests', async (req: AuthedRequest, res: Response) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+  const filter: Record<string, unknown> = {};
+  if (q) {
+    const safe = escapeRegex(q);
+    filter.$or = [
+      { requestCode: { $regex: safe, $options: 'i' } },
+      { customerName: { $regex: safe, $options: 'i' } },
+      { mobile: { $regex: safe, $options: 'i' } },
+    ];
+  }
+
+  const requests = await CustomRequest.find(filter).sort({ createdAt: -1 }).limit(100).lean();
   const canSign = isCloudinaryConfigured();
 
   res.json({
@@ -821,37 +832,38 @@ adminRouter.patch('/custom-requests/:id', async (req: AuthedRequest, res: Respon
 
   await logAudit(req.admin!.username, `custom_${updated.status}`, 'CustomRequest', String(updated._id));
 
+  const codeLabel = updated.requestCode ? ` (${updated.requestCode})` : '';
   const CUSTOM_NOTIFICATIONS: Record<string, { title: string; message: string }> = {
     quoted: {
-      title: 'وصل السعر المقترح لطلبك الخاص',
+      title: `وصل السعر المقترح لطلبك الخاص${codeLabel}`,
       message: `السعر المقترح ${updated.quotedPrice} ج.م. والعربون ${updated.quotedDeposit} ج.م. ومدة التنفيذ ${updated.quotedLeadTime}. افتح حسابك للموافقة أو الرفض.`,
     },
     rejected: {
-      title: 'تعذر تنفيذ طلب التصميم الخاص',
+      title: `تعذر تنفيذ طلب التصميم الخاص${codeLabel}`,
       message: 'بعد مراجعة طلب التصميم الخاص تعذر تنفيذه حاليا. يمكنك التواصل عبر واتساب لبحث بديل.',
     },
     deposit_confirmed: {
-      title: 'تم تأكيد عربون طلبك الخاص',
+      title: `تم تأكيد عربون طلبك الخاص${codeLabel}`,
       message: 'وصل العربون وتم تأكيده. الخطوة التالية بدء التنفيذ.',
     },
     in_production: {
-      title: 'بدأ تنفيذ طلبك الخاص',
+      title: `بدأ تنفيذ طلبك الخاص${codeLabel}`,
       message: 'طلب التصميم الخاص قيد التنفيذ الآن.',
     },
     ready: {
-      title: 'طلبك الخاص جاهز للتوصيل',
+      title: `طلبك الخاص جاهز للتوصيل${codeLabel}`,
       message: 'تم تجهيز طلب التصميم الخاص وهو جاهز للتوصيل.',
     },
     out_for_delivery: {
-      title: 'طلبك الخاص خرج للتوصيل',
+      title: `طلبك الخاص خرج للتوصيل${codeLabel}`,
       message: 'طلب التصميم الخاص في الطريق إليك، والمتبقي يدفع عند الاستلام.',
     },
     delivered: {
-      title: 'تم تسليم طلبك الخاص',
+      title: `تم تسليم طلبك الخاص${codeLabel}`,
       message: 'تم تسليم طلب التصميم الخاص بنجاح. شكرا لطلبك من Petal.',
     },
     cancelled: {
-      title: 'تم إلغاء طلبك الخاص',
+      title: `تم إلغاء طلبك الخاص${codeLabel}`,
       message: 'تم إلغاء طلب التصميم الخاص. للاستفسار تواصل عبر واتساب.',
     },
   };

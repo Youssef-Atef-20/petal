@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import {
   buildWhatsappSummaryUrl,
   calculateOrderMoney,
+  generateCustomRequestCode,
   generateOrderCode,
   normalizeEgyptianPhone,
   ORDER_STATUS_LABELS,
@@ -474,26 +475,46 @@ publicRouter.post('/orders/track', trackLimiter, async (req: Request, res: Respo
 publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, async (req: AuthedRequest, res: Response) => {
   const parsed = createCustomRequestSchema.safeParse(req.body);
   if (!parsed.success) {
+    const missingImage = parsed.error.issues.some((i) => i.path[0] === 'referenceImageIds');
     res.status(400).json({
-      error: 'VALIDATION_ERROR',
+      error: missingImage ? 'REFERENCE_IMAGE_REQUIRED' : 'VALIDATION_ERROR',
       message: firstZodMessage(parsed.error),
     });
     return;
   }
 
-  const created = await CustomRequest.create({
-    customerId: req.customer?.sub ?? null,
-    customerName: parsed.data.customerName,
-    mobile: normalizeEgyptianPhone(parsed.data.mobile),
-    description: parsed.data.description,
-    referenceImageIds: parsed.data.referenceImageIds,
-    status: 'new',
-  });
+  let created = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      created = await CustomRequest.create({
+        requestCode: generateCustomRequestCode(),
+        customerId: req.customer?.sub ?? null,
+        customerName: parsed.data.customerName,
+        mobile: normalizeEgyptianPhone(parsed.data.mobile),
+        description: parsed.data.description,
+        referenceImageIds: parsed.data.referenceImageIds,
+        status: 'new',
+      });
+      break;
+    } catch (err) {
+      const isDup =
+        typeof err === 'object' && err !== null && 'code' in err && (err as { code?: number }).code === 11000;
+      if (!isDup || attempt === 4) {
+        throw err;
+      }
+    }
+  }
 
+  if (!created) {
+    res.status(500).json({ error: 'CREATE_FAILED', message: 'تعذر حفظ الطلب الآن.' });
+    return;
+  }
+
+  const codeLabel = created.requestCode ? ` رقم ${created.requestCode}` : '';
   await notifyAdmin({
     type: 'custom_request_created',
     title: 'طلب تصميم خاص جديد',
-    message: `طلب تصميم خاص جديد من ${created.customerName}: ${created.description.slice(0, 120)}`,
+    message: `طلب تصميم خاص جديد${codeLabel} من ${created.customerName}: ${created.description.slice(0, 120)}`,
     link: '/admin/custom-requests',
     entityType: 'custom_request',
     entityId: String(created._id),
@@ -502,6 +523,7 @@ publicRouter.post('/custom-requests', orderCreateLimiter, optionalCustomer, asyn
   res.status(201).json({
     request: {
       id: String(created._id),
+      requestCode: created.requestCode,
       status: created.status,
       linkedToAccount: Boolean(created.customerId),
       message: created.customerId

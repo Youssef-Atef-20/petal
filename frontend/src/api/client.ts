@@ -188,6 +188,7 @@ export interface AdminOrder {
 
 export interface ApiCustomRequest {
   _id: string;
+  requestCode?: string | null;
   customerId?: string | null;
   customerName: string;
   mobile: string;
@@ -216,6 +217,7 @@ export interface ApiNotification {
 
 export interface ApiMyCustomRequest {
   id: string;
+  requestCode?: string | null;
   description: string;
   status: 'new' | 'quoted' | 'accepted' | 'rejected' | 'deposit_confirmed' | 'in_production' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
   quotedPrice: number | null;
