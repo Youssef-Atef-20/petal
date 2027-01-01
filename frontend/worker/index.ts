@@ -191,7 +191,7 @@ async function resolveRouteSeo(url: URL): Promise<RouteSeo | null> {
     const onlineStoreLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'OnlineStore',
-      name: 'Petal',
+      name: 'Petal Handmade',
       url: `${CANONICAL_ORIGIN}/`,
       logo: {
         '@type': 'ImageObject',
@@ -219,8 +219,12 @@ async function resolveRouteSeo(url: URL): Promise<RouteSeo | null> {
     const websiteLd = {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Petal',
-      alternateName: 'بيتال — هدايا وقطع يدوية في المنصورة',
+      name: 'Petal Handmade',
+      alternateName: [
+        'Petal',
+        'بيتال — هدايا وقطع يدوية في المنصورة',
+        'petal.handmadeegypt.workers.dev',
+      ],
       url: `${CANONICAL_ORIGIN}/`,
     };
 
@@ -316,7 +320,7 @@ async function resolveRouteSeo(url: URL): Promise<RouteSeo | null> {
         url: canonical,
         seller: {
           '@type': 'Organization',
-          name: 'Petal',
+          name: 'Petal Handmade',
         },
       },
     };
